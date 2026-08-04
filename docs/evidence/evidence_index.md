@@ -11,3 +11,8 @@
 | 移行時の秘密値非保存 | `InstallerStateStoreTests.ConfirmedMigration_PersistsBaselineWithoutConfigurationValues` | 高 | 合成平文値で検証 |
 | GitHub hosted Windows Server 2022 label | GitHub hosted runners reference、2026-08-04 参照 | 高 | CI 実行結果は push 後に確認 |
 | Action 主版 | checkout v7、setup-dotnet v6、upload-artifact v7 の公式 release | 高 | Dependabot が更新 PR を作成 |
+| 顧客向け三段階 UI | `MainWindow.xaml` と 100 パーセント DPI の四つの customer wizard screenshot | 高 | 150 と 200 パーセントは未検証 |
+| 七段階と自動テスト表示 | `CustomerInstallationFlow.DefaultStages` と `CustomerInstallationFlowTests` | 高 | UI fixture による画面検証 |
+| ファイル選択と完全ログ | OpenFileDialog、Expander、UI Automation tree、`ui.log` | 高 | 実顧客パッケージは使用していない |
+| 成功と復元結論 | success と recovered screenshot、UI Automation tree | 高 | 結果画面は UI fixture |
+| 受信パッケージ隔離 | `PackageInboxService` と 22 件の Infrastructure test | 高 | ローカル Release testhost は端末ポリシーで拒否、Debug と CI で検証 |

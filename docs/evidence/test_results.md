@@ -87,3 +87,28 @@
 4. 発行プレビューの出力は二つとも EXE 一ファイルだけであることを確認
 5. `PhrPack.exe help` の発行物起動成功
 6. GitHub 上の workflow 実行結果は push 後に追記
+
+既存 UI 実装の CI 実行 `30891508837` は成功しました。locked restore、Release build、40 テスト、脆弱性検査、二つの single-file publish、起動 smoke test、Artifact upload が成功しています。
+
+## 2026-08-04 顧客向け三段階 UI とパッケージ受入
+
+1. locked restore: 成功
+2. Core Release test: 30 件成功、0 件失敗
+3. Infrastructure Debug test: 22 件成功、0 件失敗
+4. WPF Release build: 0 警告、0 エラー
+5. WPF Release 起動 smoke test: 成功、`APPLICATION_STARTED`、`WINDOW_READY dpi=1.00`、`APPLICATION_EXITED code=0` を確認
+6. UI Automation: ファイル選択ボタン、OpenFileDialog、Tab、Enter、七段階一覧、自動テスト表示、ログ展開、完了ボタン、診断保存入口を確認
+7. UI fixture: 進捗、成功、復元の結果を確認
+8. スクリーンショット: selection、progress、success、recovered の四つを保存
+9. Release review guard: `--ui-review=success --ui-smoke` を指定しても結果 fixture を表示せず、起動、画面準備、正常終了だけを記録
+
+ローカルの Infrastructure Release testhost は再生成後も Windows アプリケーション制御により `0x800711C7` で拒否されました。同一ソースの Debug 22 件は成功しています。push 後の `windows-2022` CI で Release test を確定します。
+
+この UI 増分では実パッケージによるファイル、DB、サービス変更を実行していません。Release build の UI review 分岐は無効です。実行エンジン接続と隔離 VM の全工程は正式完成前の未完了項目です。
+
+追加スクリーンショット:
+
+1. `docs/evidence/screenshots/customer-wizard-selection-100.png`
+2. `docs/evidence/screenshots/customer-wizard-progress-100.png`
+3. `docs/evidence/screenshots/customer-wizard-success-100.png`
+4. `docs/evidence/screenshots/customer-wizard-recovered-100.png`
