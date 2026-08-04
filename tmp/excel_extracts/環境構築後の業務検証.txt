@@ -1,3 +1,0 @@
-	url:http://192.168.10.208:7070/user/login
-	account:OHR
-	password:11111111

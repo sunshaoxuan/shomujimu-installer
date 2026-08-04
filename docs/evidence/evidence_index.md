@@ -1,0 +1,8 @@
+# 証拠索引
+
+| 主張 | 証拠 | 信頼度 | 制約 |
+|---|---|---|---|
+| 初期導入順序 | PMDA の三つの Excel と出荷物 | 高 | 顧客固有値を含むためリポジトリ外 |
+| suite install と start | OneHrStandalone.zip 内 PowerShell | 高 | 実サーバー実行は未検証 |
+| 月次パッチ順序 | Standard の仕様、実装、テスト | 高 | サンプル upgrade_pack は空 |
+| Windows Server 2022 対応 | .NET 10 supported OS metadata | 高 | WPF 実画面は実装後に検証 |
