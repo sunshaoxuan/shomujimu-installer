@@ -1,0 +1,106 @@
+name: windows-2022-ci
+
+on:
+  push:
+    branches:
+      - main
+      - rebuild/wpf-installer-v1
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET_XMLDOC_MODE: skip
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install locked .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore locked dependencies
+        run: dotnet restore PhrInstaller.slnx --locked-mode
+
+      - name: Build Release
+        run: dotnet build PhrInstaller.slnx -c Release --no-restore
+
+      - name: Run unit and integration tests
+        run: dotnet test PhrInstaller.slnx -c Release --no-build --no-restore --logger "trx;LogFileName=tests.trx" --results-directory artifacts/test-results
+
+      - name: Scan NuGet vulnerabilities
+        run: dotnet list PhrInstaller.slnx package --vulnerable --include-transitive
+
+      - name: Verify PhrPack command surface
+        run: dotnet run --project src/PhrPack/PhrPack.csproj -c Release --no-build -- help
+
+      - name: Publish self-contained single files
+        run: |
+          dotnet publish src/PhrInstaller.App/PhrInstaller.App.csproj -c Release --no-restore -o artifacts/publish/installer
+          dotnet publish src/PhrPack/PhrPack.csproj -c Release --no-restore -o artifacts/publish/packager
+
+      - name: Verify published file layout and hashes
+        shell: pwsh
+        run: |
+          $expected = @(
+            'artifacts/publish/installer/PHRInstaller.exe',
+            'artifacts/publish/packager/PhrPack.exe'
+          )
+          foreach ($path in $expected) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Missing published executable: $path"
+            }
+          }
+          $unexpected = Get-ChildItem artifacts/publish -Recurse -File | Where-Object Extension -ne '.exe'
+          if ($unexpected) {
+            throw "Single-file publish produced unexpected files: $($unexpected.FullName -join ', ')"
+          }
+          Get-FileHash $expected -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  $($_.Path.Replace($PWD.Path + '\\', ''))" } |
+            Set-Content artifacts/publish/SHA256SUMS.txt -Encoding ascii
+
+      - name: Smoke test published installer
+        shell: pwsh
+        run: |
+          $env:PHR_INSTALLER_DATA_ROOT = Join-Path $env:RUNNER_TEMP 'phrinstaller-smoke'
+          $process = Start-Process artifacts/publish/installer/PHRInstaller.exe -ArgumentList '--ui-smoke' -PassThru
+          if (-not $process.WaitForExit(30000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'PHRInstaller.exe did not finish the smoke test in 30 seconds.'
+          }
+          if ($process.ExitCode -ne 0) {
+            throw "PHRInstaller.exe smoke test failed with exit code $($process.ExitCode)."
+          }
+
+      - name: Smoke test published packager
+        run: artifacts/publish/packager/PhrPack.exe help
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: artifacts/test-results
+          if-no-files-found: error
+
+      - name: Upload unsigned verification artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: phrinstaller-unsigned-verification
+          path: |
+            artifacts/publish/installer/PHRInstaller.exe
+            artifacts/publish/packager/PhrPack.exe
+            artifacts/publish/SHA256SUMS.txt
+          if-no-files-found: error

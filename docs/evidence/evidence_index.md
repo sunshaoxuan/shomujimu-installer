@@ -9,3 +9,5 @@
 | データ連携段階 | `環境構築手順書_データ連携関連_V7.xlsx` の UPDS と PHR シート | 高 | Excel 原本は公開リポジトリ外 |
 | 単側パッチ | `includes/System-Upgrade.ps1` の存在ファイルだけを置換する実装 | 高 | 合成 fixture で検証 |
 | 移行時の秘密値非保存 | `InstallerStateStoreTests.ConfirmedMigration_PersistsBaselineWithoutConfigurationValues` | 高 | 合成平文値で検証 |
+| GitHub hosted Windows Server 2022 label | GitHub hosted runners reference、2026-08-04 参照 | 高 | CI 実行結果は push 後に確認 |
+| Action 主版 | checkout v7、setup-dotnet v6、upload-artifact v7 の公式 release | 高 | Dependabot が更新 PR を作成 |

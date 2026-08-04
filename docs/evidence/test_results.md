@@ -78,3 +78,12 @@
 4. 実顧客を含まない合成パッケージを使った全工程
 
 現在端末のアプリケーション制御は未署名の発行用単一ファイルを拒否しました。複数ファイルの Release build は正常起動しています。正式署名後に発行用 smoke test を再実行します。
+
+## 2026-08-04 CI と発行プレビュー
+
+1. `windows-2022` workflow を追加
+2. locked restore、Release build、40 テスト、脆弱性検査、PhrPack help を workflow に固定
+3. `PHRInstaller.exe` と `PhrPack.exe` の single-file publish をローカルで確認
+4. 発行プレビューの出力は二つとも EXE 一ファイルだけであることを確認
+5. `PhrPack.exe help` の発行物起動成功
+6. GitHub 上の workflow 実行結果は push 後に追記

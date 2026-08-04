@@ -1,0 +1,27 @@
+# 発行手順
+
+## CI 検証
+
+GitHub Actions は `windows-2022` で locked restore、Release build、40 件以上のテスト、NuGet 脆弱性検査、PhrPack command 検査、二つの single-file publish、SHA-256、起動 smoke test を実行します。
+
+CI の package builder テストは実顧客情報を含まない合成 payload と一時テスト証明書を使います。テスト証明書の秘密鍵はテストプロセス内でだけ生成し、Artifact に保存しません。
+
+## 正式署名
+
+1. CI の同一コミットを隔離された Windows 発行機へ取得します。
+2. `dotnet restore PhrInstaller.slnx --locked-mode` を実行します。
+3. `dotnet publish` で `PHRInstaller.exe` と `PhrPack.exe` を生成します。
+4. 組織の Authenticode コード署名証明書で両 EXE を署名し、タイムスタンプを付与します。
+5. `Get-AuthenticodeSignature` で Valid、署名者、タイムスタンプを確認します。
+6. 署名後の SHA-256 を生成します。
+7. ネットワークを使わない隔離 VM で二つの EXE を起動します。
+
+`.phrpkg` の CMS 署名証明書と EXE の Authenticode 証明書は別の信頼用途です。どちらの秘密鍵も GitHub、一般 CI、対象サーバーへ配置しません。
+
+## 正式受入
+
+Windows Server 2022 Desktop Experience x64 VM で 100、150、200 パーセント DPI、初期導入、二か月連続パッチ、強制失敗、完全ロールバック、旧環境移行、再起動継続を検証します。結果、スクリーンショット、イベントログ、ハッシュを release receipt に添付します。
+
+## ロールバック
+
+発行の取消時は Release と配布先から対象バイナリを隔離し、直前の署名済み EXE とハッシュへ戻します。適用済み環境の製品状態は installer のバックアップと実行 UUID に基づく自動ロールバックで戻します。
