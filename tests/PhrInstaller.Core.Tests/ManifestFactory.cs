@@ -45,7 +45,10 @@ internal static class ManifestFactory
     Type = StepType.ReplacePath,
     Name = "ファイル更新",
     DependsOn = dependencies ?? [],
-    Rollback = new StepAction { Type = StepType.ReplacePath }
+    Probe = new StepAction { Type = StepType.HttpCheck },
+    SuccessProbe = new StepAction { Type = StepType.HttpCheck },
+    Rollback = new StepAction { Type = StepType.ReplacePath },
+    RollbackProbe = new StepAction { Type = StepType.HttpCheck }
   };
 }
 

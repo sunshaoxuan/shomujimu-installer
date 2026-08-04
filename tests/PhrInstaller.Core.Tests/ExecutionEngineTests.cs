@@ -40,7 +40,41 @@ public sealed class ExecutionEngineTests
     Assert.Equal(ExecutionStatus.RecoveryRequired, result.Status);
   }
 
-  private sealed class RecordingHandler(Guid failStep, bool failRollback = false) : IExecutionStepHandler
+  [Fact]
+  public async Task Probes_AreExecutedAroundMutationAndRollback()
+  {
+    var first = ManifestFactory.MutableStep();
+    var second = ManifestFactory.MutableStep(dependencies: [first.StepId]);
+    var handler = new RecordingHandler(second.StepId, idempotencySatisfied: false);
+    var journal = new InMemoryExecutionJournal();
+    var engine = new ExecutionEngine([handler], journal, new ManifestValidator());
+    var context = new StepExecutionContext(Guid.NewGuid(), "package", "work", new Dictionary<string, string>());
+
+    var result = await engine.ExecuteAsync(
+        ManifestFactory.Patch("2026.06.26.0", "2026.07.26.0", steps: [first, second]), context);
+
+    Assert.Equal(ExecutionStatus.RolledBack, result.Status);
+    Assert.Contains(journal.Events, item => item.EventType == "IDEMPOTENCY_PROBE");
+    Assert.Contains(journal.Events, item => item.EventType == "SUCCESS_PROBE");
+    Assert.Contains(journal.Events, item => item.EventType == "ROLLBACK_PROBE");
+  }
+
+  [Fact]
+  public async Task SatisfiedIdempotencyProbe_SkipsMutation()
+  {
+    var step = ManifestFactory.MutableStep();
+    var handler = new RecordingHandler(Guid.Empty, idempotencySatisfied: true);
+    var engine = new ExecutionEngine([handler], new InMemoryExecutionJournal(), new ManifestValidator());
+    var context = new StepExecutionContext(Guid.NewGuid(), "package", "work", new Dictionary<string, string>());
+
+    var result = await engine.ExecuteAsync(
+        ManifestFactory.Patch("2026.06.26.0", "2026.07.26.0", steps: [step]), context);
+
+    Assert.Equal(ExecutionStatus.Succeeded, result.Status);
+    Assert.Empty(handler.Executed);
+  }
+
+  private sealed class RecordingHandler(Guid failStep, bool failRollback = false, bool idempotencySatisfied = false) : IExecutionStepHandler
   {
     public List<Guid> Executed { get; } = [];
     public List<Guid> RolledBack { get; } = [];
@@ -49,6 +83,10 @@ public sealed class ExecutionEngineTests
 
     public Task<StepExecutionResult> ExecuteAsync(PackageStep step, StepExecutionContext context, CancellationToken cancellationToken)
     {
+      if (step.Name.EndsWith("IDEMPOTENCY_PROBE", StringComparison.Ordinal))
+        return Task.FromResult(idempotencySatisfied ? StepExecutionResult.Success("already applied") : StepExecutionResult.Failure("not applied"));
+      if (step.Name.EndsWith("SUCCESS_PROBE", StringComparison.Ordinal) || step.Name.EndsWith("ROLLBACK_PROBE", StringComparison.Ordinal))
+        return Task.FromResult(StepExecutionResult.Success("verified"));
       if (step.StepId == failStep) return Task.FromResult(StepExecutionResult.Failure("injected"));
       Executed.Add(step.StepId);
       return Task.FromResult(StepExecutionResult.Success("ok"));

@@ -107,6 +107,7 @@ public sealed record PackageStep
   public int MaxAttempts { get; init; } = 1;
   public IReadOnlyDictionary<string, string> Arguments { get; init; } = new Dictionary<string, string>();
   public StepAction? Probe { get; init; }
+  public StepAction? SuccessProbe { get; init; }
   public StepAction? Rollback { get; init; }
   public StepAction? RollbackProbe { get; init; }
 }

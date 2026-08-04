@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Text.Json;
+using Microsoft.Win32;
 
 namespace PhrInstaller.Infrastructure.Migration;
 
@@ -80,7 +82,51 @@ public sealed class LegacyEnvironmentScanner
 
     var backupLog = FindRecordFiles(root, "backup_log.json").FirstOrDefault();
     if (backupLog is not null) evidence.Add(new MigrationEvidence("backup-log", backupLog, "found", "high"));
+    DiscoverFileVersions(root, evidence);
+    DiscoverWindowsServices(root, evidence);
     return new LegacyEnvironmentCandidate(root, productVersion, releaseSequence, configuration, legacyPackages.Distinct().ToList(), evidence);
+  }
+
+  private static void DiscoverFileVersions(string root, ICollection<MigrationEvidence> evidence)
+  {
+    var bin = Path.Combine(root, "bin");
+    if (!Directory.Exists(bin)) return;
+    foreach (var path in Directory.EnumerateFiles(bin, "*", SearchOption.AllDirectories)
+        .Where(path => Path.GetExtension(path) is ".exe" or ".dll")
+        .Take(100))
+    {
+      try
+      {
+        var version = FileVersionInfo.GetVersionInfo(path).FileVersion;
+        if (!string.IsNullOrWhiteSpace(version))
+          evidence.Add(new MigrationEvidence("file-version", path, version, "high"));
+      }
+      catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+      {
+        evidence.Add(new MigrationEvidence("file-version-error", path, exception.Message, "low"));
+      }
+    }
+  }
+
+  private static void DiscoverWindowsServices(string root, ICollection<MigrationEvidence> evidence)
+  {
+    if (!OperatingSystem.IsWindows()) return;
+    try
+    {
+      using var services = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services");
+      if (services is null) return;
+      foreach (var serviceName in services.GetSubKeyNames())
+      {
+        using var service = services.OpenSubKey(serviceName);
+        var imagePath = service?.GetValue("ImagePath") as string;
+        if (imagePath?.Contains(root, StringComparison.OrdinalIgnoreCase) == true)
+          evidence.Add(new MigrationEvidence("windows-service", serviceName, "registered", "high"));
+      }
+    }
+    catch (Exception exception) when (exception is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+    {
+      evidence.Add(new MigrationEvidence("windows-service-error", "HKLM/SYSTEM/CurrentControlSet/Services", exception.Message, "low"));
+    }
   }
 
   private static IEnumerable<string> FindRecordFiles(string root, string name)

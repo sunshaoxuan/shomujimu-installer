@@ -6,3 +6,6 @@
 | suite install と start | OneHrStandalone.zip 内 PowerShell | 高 | 実サーバー実行は未検証 |
 | 月次パッチ順序 | Standard の仕様、実装、テスト | 高 | サンプル upgrade_pack は空 |
 | Windows Server 2022 対応 | .NET 10 supported OS metadata | 高 | WPF 実画面は実装後に検証 |
+| データ連携段階 | `環境構築手順書_データ連携関連_V7.xlsx` の UPDS と PHR シート | 高 | Excel 原本は公開リポジトリ外 |
+| 単側パッチ | `includes/System-Upgrade.ps1` の存在ファイルだけを置換する実装 | 高 | 合成 fixture で検証 |
+| 移行時の秘密値非保存 | `InstallerStateStoreTests.ConfirmedMigration_PersistsBaselineWithoutConfigurationValues` | 高 | 合成平文値で検証 |

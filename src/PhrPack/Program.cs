@@ -1,7 +1,9 @@
 using System.IO.Compression;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
 using PhrInstaller.Core.Models;
 using PhrInstaller.Core.Validation;
+using PhrInstaller.Infrastructure.Adapters;
 using PhrInstaller.Infrastructure.Packages;
 using PhrInstaller.Infrastructure.Security;
 
@@ -30,7 +32,8 @@ internal static class PhrPackProgram
         _ => throw new CliException($"不明なコマンドです: {args[0]}")
       };
     }
-    catch (Exception exception) when (exception is CliException or ManifestValidationException or PackageVerificationException or IOException or UnauthorizedAccessException)
+    catch (Exception exception) when (exception is CliException or ManifestValidationException or PackageVerificationException
+        or LegacyPackageInspectionException or IOException or UnauthorizedAccessException)
     {
       Console.Error.WriteLine($"ERROR: {exception.Message}");
       return 2;
@@ -62,6 +65,9 @@ internal static class PhrPackProgram
     var template = PackageManifest.Parse(await File.ReadAllBytesAsync(manifestPath));
     if (template.PackageKind != expectedKind)
       throw new CliException($"manifest.packageKind は {expectedKind} である必要があります。");
+    var inspection = expectedKind == PackageKind.Initial
+        ? (object)LegacyPackageInspector.InspectInitial(legacySource)
+        : LegacyPackageInspector.InspectPatch(legacySource);
 
     var staging = Path.Combine(Path.GetDirectoryName(output)!, $".phrpack-import-{Guid.NewGuid():N}");
     try
@@ -72,6 +78,8 @@ internal static class PhrPackProgram
       Directory.CreateDirectory(evidence);
       await File.WriteAllTextAsync(Path.Combine(evidence, "import.txt"),
           $"kind={expectedKind}{Environment.NewLine}source={legacySource}{Environment.NewLine}importedAt={DateTimeOffset.UtcNow:O}{Environment.NewLine}");
+      await File.WriteAllTextAsync(Path.Combine(evidence, "legacy-inspection.json"),
+          JsonSerializer.Serialize(inspection, new JsonSerializerOptions { WriteIndented = true }));
       var forwarded = new Dictionary<string, string>(options, StringComparer.OrdinalIgnoreCase) { ["source"] = staging };
       return await BuildSignAsync(forwarded);
     }

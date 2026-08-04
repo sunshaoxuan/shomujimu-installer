@@ -116,7 +116,10 @@ public sealed partial class ManifestValidator
       if (string.IsNullOrWhiteSpace(step.Name)) result.Add("STEP_NAME_EMPTY", "step name が空です。", step.StepId.ToString());
       if (step.TimeoutSeconds is < 1 or > 86400) result.Add("STEP_TIMEOUT_INVALID", "timeoutSeconds は 1 から 86400 の範囲です。", step.Name);
       if (step.MaxAttempts is < 1 or > 5) result.Add("STEP_ATTEMPTS_INVALID", "maxAttempts は 1 から 5 の範囲です。", step.Name);
+      if (!ReadOnlyStepTypes.Contains(step.Type) && step.Probe is null) result.Add("IDEMPOTENCY_PROBE_REQUIRED", "変更ステップには probe が必要です。", step.Name);
+      if (!ReadOnlyStepTypes.Contains(step.Type) && step.SuccessProbe is null) result.Add("SUCCESS_PROBE_REQUIRED", "変更ステップには successProbe が必要です。", step.Name);
       if (!ReadOnlyStepTypes.Contains(step.Type) && step.Rollback is null) result.Add("ROLLBACK_REQUIRED", "変更ステップには rollback が必要です。", step.Name);
+      if (!ReadOnlyStepTypes.Contains(step.Type) && step.RollbackProbe is null) result.Add("ROLLBACK_PROBE_REQUIRED", "変更ステップには rollbackProbe が必要です。", step.Name);
       if (step.Type == StepType.RunOracleSql && step.Rollback?.Type != StepType.RunOracleSql) result.Add("ORACLE_ROLLBACK_REQUIRED", "Oracle SQL には Oracle SQL の補償が必要です。", step.Name);
     }
 

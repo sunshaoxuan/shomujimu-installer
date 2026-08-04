@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using PhrInstaller.Core.Execution;
 using PhrInstaller.Core.Models;
 using PhrInstaller.Core.Planning;
+using PhrInstaller.Infrastructure.Migration;
 
 namespace PhrInstaller.Infrastructure.State;
 
@@ -89,6 +90,54 @@ public sealed class InstallerStateStore(string databasePath) : IExecutionJournal
     await using var packageReader = await packageCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
     while (await packageReader.ReadAsync(cancellationToken).ConfigureAwait(false)) packages.Add(Guid.Parse(packageReader.GetString(0)));
     return new InstalledEnvironment(customer, environmentId, product, version, release, packages, recovery);
+  }
+
+  public async Task AcceptMigrationBaselineAsync(
+      Guid migrationId,
+      InstalledEnvironment environment,
+      LegacyEnvironmentCandidate candidate,
+      string confirmedBy,
+      bool confirmed,
+      CancellationToken cancellationToken = default)
+  {
+    if (!confirmed) throw new InvalidOperationException("管理者確認が必要です。");
+    if (migrationId == Guid.Empty) throw new ArgumentException("migrationId が空です。", nameof(migrationId));
+    if (string.IsNullOrWhiteSpace(confirmedBy)) throw new ArgumentException("確認者が必要です。", nameof(confirmedBy));
+    await UpsertEnvironmentAsync(environment, cancellationToken).ConfigureAwait(false);
+
+    var safeEvidence = candidate.Evidence.Select(item => new
+    {
+      item.Kind,
+      item.Path,
+      item.Value,
+      item.Confidence
+    });
+    await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+    var command = connection.CreateCommand();
+    command.CommandText = """
+        INSERT INTO migration_baselines(id, environment_id, install_root, source_product_version, source_release_sequence,
+          evidence_json, configuration_keys_json, confirmed_by, confirmed_at)
+        VALUES($id, $environment, $root, $version, $release, $evidence, $keys, $confirmedBy, $confirmedAt);
+        """;
+    command.Parameters.AddWithValue("$id", migrationId.ToString());
+    command.Parameters.AddWithValue("$environment", environment.EnvironmentId.ToString());
+    command.Parameters.AddWithValue("$root", candidate.InstallRoot);
+    command.Parameters.AddWithValue("$version", (object?)candidate.ProductVersion ?? DBNull.Value);
+    command.Parameters.AddWithValue("$release", (object?)candidate.ReleaseSequence ?? DBNull.Value);
+    command.Parameters.AddWithValue("$evidence", JsonSerializer.Serialize(safeEvidence));
+    command.Parameters.AddWithValue("$keys", JsonSerializer.Serialize(candidate.Configuration.Keys.Order(StringComparer.OrdinalIgnoreCase)));
+    command.Parameters.AddWithValue("$confirmedBy", confirmedBy.Trim());
+    command.Parameters.AddWithValue("$confirmedAt", DateTimeOffset.UtcNow.ToString("O"));
+    await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+  }
+
+  public async Task<int> GetMigrationBaselineCountAsync(Guid environmentId, CancellationToken cancellationToken = default)
+  {
+    await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+    var command = connection.CreateCommand();
+    command.CommandText = "SELECT COUNT(*) FROM migration_baselines WHERE environment_id=$environment;";
+    command.Parameters.AddWithValue("$environment", environmentId.ToString());
+    return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
   }
 
   public async Task BeginAsync(Guid executionId, PackageManifest manifest, CancellationToken cancellationToken)
@@ -236,6 +285,17 @@ public sealed class InstallerStateStore(string databasePath) : IExecutionJournal
           backup_path TEXT NOT NULL,
           sha256 TEXT NOT NULL,
           verified INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS migration_baselines(
+          id TEXT PRIMARY KEY,
+          environment_id TEXT NOT NULL REFERENCES environments(id),
+          install_root TEXT NOT NULL,
+          source_product_version TEXT NULL,
+          source_release_sequence TEXT NULL,
+          evidence_json TEXT NOT NULL,
+          configuration_keys_json TEXT NOT NULL,
+          confirmed_by TEXT NOT NULL,
+          confirmed_at TEXT NOT NULL
         );
         """;
 }

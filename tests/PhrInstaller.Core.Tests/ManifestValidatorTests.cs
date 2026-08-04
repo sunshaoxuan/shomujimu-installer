@@ -23,6 +23,23 @@ public sealed class ManifestValidatorTests
   }
 
   [Theory]
+  [InlineData("probe", "IDEMPOTENCY_PROBE_REQUIRED")]
+  [InlineData("successProbe", "SUCCESS_PROBE_REQUIRED")]
+  [InlineData("rollbackProbe", "ROLLBACK_PROBE_REQUIRED")]
+  public void MutableStepWithoutRequiredProbe_IsRejected(string field, string issueCode)
+  {
+    var original = ManifestFactory.MutableStep();
+    var step = field switch
+    {
+      "probe" => original with { Probe = null },
+      "successProbe" => original with { SuccessProbe = null },
+      _ => original with { RollbackProbe = null }
+    };
+    var result = _validator.Validate(ManifestFactory.Patch("2026.06.26.0", "2026.07.26.0", steps: [step]));
+    Assert.Contains(result.Issues, issue => issue.Code == issueCode);
+  }
+
+  [Theory]
   [InlineData("../secret.txt")]
   [InlineData("payload\\secret.txt")]
   [InlineData("C:/secret.txt")]

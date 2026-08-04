@@ -28,6 +28,16 @@ public sealed class ExecutionEngine(
         var handler = ResolveHandler(step.Type);
         await Append(context, "STEP_STARTED", step, step.Name, cancellationToken).ConfigureAwait(false);
 
+        if (step.Probe is not null)
+        {
+          var idempotency = await ExecuteActionAsync(step, step.Probe, "IDEMPOTENCY_PROBE", context, cancellationToken).ConfigureAwait(false);
+          if (idempotency.Succeeded)
+          {
+            await Append(context, "STEP_SKIPPED", step, "冪等性プローブにより適用済みと判定しました。", cancellationToken).ConfigureAwait(false);
+            continue;
+          }
+        }
+
         StepExecutionResult? result = null;
         for (var attempt = 1; attempt <= step.MaxAttempts; attempt++)
         {
@@ -51,6 +61,13 @@ public sealed class ExecutionEngine(
 
         if (result is null || !result.Succeeded)
           throw new StepExecutionException(step.StepId, result?.Message ?? "ステップ結果がありません。");
+
+        if (step.SuccessProbe is not null)
+        {
+          var successProbe = await ExecuteActionAsync(step, step.SuccessProbe, "SUCCESS_PROBE", context, cancellationToken).ConfigureAwait(false);
+          if (!successProbe.Succeeded)
+            throw new StepExecutionException(step.StepId, $"成功プローブに失敗しました: {successProbe.Message}");
+        }
 
         completed.Add(step);
         await Append(context, "STEP_SUCCEEDED", step, result.Message, cancellationToken, result.Output).ConfigureAwait(false);
@@ -93,6 +110,16 @@ public sealed class ExecutionEngine(
         }
         else
         {
+          if (step.RollbackProbe is not null)
+          {
+            var rollbackProbe = await ExecuteActionAsync(step, step.RollbackProbe, "ROLLBACK_PROBE", context, CancellationToken.None).ConfigureAwait(false);
+            if (!rollbackProbe.Succeeded)
+            {
+              failures.Add($"{step.Name}: ロールバックプローブ失敗: {rollbackProbe.Message}");
+              await Append(context, "ROLLBACK_FAILED", step, rollbackProbe.Message, CancellationToken.None).ConfigureAwait(false);
+              continue;
+            }
+          }
           await Append(context, "ROLLBACK_SUCCEEDED", step, result.Message, CancellationToken.None).ConfigureAwait(false);
         }
       }
@@ -109,6 +136,26 @@ public sealed class ExecutionEngine(
   private IExecutionStepHandler ResolveHandler(StepType type) =>
       _handlers.FirstOrDefault(handler => handler.CanHandle(type))
       ?? throw new InvalidOperationException($"ステップハンドラーがありません: {type}");
+
+  private async Task<StepExecutionResult> ExecuteActionAsync(
+      PackageStep owner,
+      StepAction action,
+      string phase,
+      StepExecutionContext context,
+      CancellationToken cancellationToken)
+  {
+    var probeStep = new PackageStep
+    {
+      StepId = owner.StepId,
+      Type = action.Type,
+      Name = $"{owner.Name} {phase}",
+      Arguments = action.Arguments,
+      TimeoutSeconds = owner.TimeoutSeconds
+    };
+    var result = await ResolveHandler(action.Type).ExecuteAsync(probeStep, context, cancellationToken).ConfigureAwait(false);
+    await Append(context, phase, owner, result.Message, cancellationToken, result.Output).ConfigureAwait(false);
+    return result;
+  }
 
   private Task Append(
       StepExecutionContext context,

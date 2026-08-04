@@ -1,5 +1,11 @@
 # 調査レポート
 
+## 2026-08-04 初期導入と月次パッチの適配根拠
+
+初期導入ディレクトリには ONPREMISE、データ連携、庶務事務導入ガイドの三つの Excel が存在します。ONPREMISE は `OneHrStandalone.zip`、`suite.install.ps1`、`suite.start.ps1`、tenant と ohr SQL、起動タスク、再起動を規定しています。データ連携ガイドは Sequence、Function、Table、Extension、FDW、Schema、ForeignTable、依存 Function 再実行、View、Procedure、初期同期の順序を規定しています。業務導入ガイドは権限、IdP、メール、給与、源泉徴収、発令、Workflow、申請区分、参照と取込、現況確認を規定しています。
+
+月次パッチ仕様と `System-Upgrade.ps1` は ohr と tenant のバックアップ、対象ファイルバックアップ、製品およびデータ連携 SQL、`package.zip` と `web.zip` の存在側のみの置換、`package.upgrade.ps1`、サービス再起動を規定しています。パッチ SQL の現行優先順は ForeignTable、Function、Procedure、その他です。
+
 ## 検証済み事項
 
 1. PMDA 出荷物は OneHrStandalone、tenant と ohr SQL、データ連携 SQL、顧客導入 SQL を含みます。
