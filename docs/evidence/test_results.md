@@ -102,7 +102,9 @@
 8. スクリーンショット: selection、progress、success、recovered の四つを保存
 9. Release review guard: `--ui-review=success --ui-smoke` を指定しても結果 fixture を表示せず、起動、画面準備、正常終了だけを記録
 
-ローカルの Infrastructure Release testhost は再生成後も Windows アプリケーション制御により `0x800711C7` で拒否されました。同一ソースの Debug 22 件は成功しています。push 後の `windows-2022` CI で Release test を確定します。
+ローカルの Infrastructure Release testhost は再生成後も Windows アプリケーション制御により `0x800711C7` で拒否されました。同一ソースの Debug 22 件は成功しています。
+
+`windows-2022` CI 実行 `30910515194` は成功しました。Release で Core 30 件、Infrastructure 22 件、合計 52 件が成功し、0 件失敗でした。locked restore、Release build、NuGet 脆弱性検査、PhrPack command surface、二つの self-contained single-file publish、ファイル構成とハッシュ、インストーラーと PhrPack の smoke test、テスト結果と未署名検証 Artifact の upload も成功しました。
 
 この UI 増分では実パッケージによるファイル、DB、サービス変更を実行していません。Release build の UI review 分岐は無効です。実行エンジン接続と隔離 VM の全工程は正式完成前の未完了項目です。
 
