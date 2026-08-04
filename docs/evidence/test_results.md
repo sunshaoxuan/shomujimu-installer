@@ -10,21 +10,21 @@
 
 ## 2026-08-04 Core
 
-コマンド: `dotnet test tests/PhrInstaller.Core.Tests -c Release --no-restore`
+コマンド: `dotnet test tests/ShomuJimuInstaller.Core.Tests -c Release --no-restore`
 
 結果: 19 件成功、0 件失敗
 
 対象: SemVer、CalVer、Manifest、ZIP 相対パス、ステップ DAG、ロールバック必須、パッチチェーン、逆順補償、RecoveryRequired
 
-## 2026-08-04 Infrastructure と PhrPack
+## 2026-08-04 Infrastructure と ShomuJimuPack
 
-コマンド: `dotnet test PhrInstaller.slnx -c Release --no-restore`
+コマンド: `dotnet test ShomuJimuInstaller.slnx -c Release --no-restore`
 
 結果: Core 19 件成功、Infrastructure 12 件成功、合計 31 件成功
 
 追加確認:
 
-1. `PhrPack help` 起動成功
+1. `ShomuJimuPack help` 起動成功
 2. CMS 署名、未知署名者、改ざん payload のテスト成功
 3. SQLite 状態、JSONL 脱敏、ファイル復元、旧環境発見のテスト成功
 4. 全プロジェクトの直接および推移的 NuGet 脆弱性 0 件
@@ -32,11 +32,11 @@
 
 ## 2026-08-04 実行プローブ、旧資材適配、移行基線
 
-コマンド: `dotnet build PhrInstaller.slnx -c Release --no-restore`
+コマンド: `dotnet build ShomuJimuInstaller.slnx -c Release --no-restore`
 
 結果: 0 警告、0 エラー
 
-コマンド: `dotnet test PhrInstaller.slnx -c Release --no-build --no-restore`
+コマンド: `dotnet test ShomuJimuInstaller.slnx -c Release --no-build --no-restore`
 
 結果: Core 24 件成功、Infrastructure 16 件成功、合計 40 件成功
 
@@ -65,10 +65,7 @@
 8. 修正後の起動時刻以降に Application Error または .NET Runtime エラーなし
 9. self-contained single-file 発行成功、サイズ 66,157,913 bytes、SHA-256 `EA7D69B3C4F89B05B7980F1817A5CFCD842A82A8E9484617292E7C71599E710C`
 
-スクリーンショット:
-
-1. `docs/evidence/screenshots/overview-100.png`
-2. `docs/evidence/screenshots/history-100.png`
+この時点のスクリーンショットは旧名称を含むため、正式名称移行時にリポジトリから削除しました。
 
 未完了の実機検証:
 
@@ -82,10 +79,10 @@
 ## 2026-08-04 CI と発行プレビュー
 
 1. `windows-2022` workflow を追加
-2. locked restore、Release build、40 テスト、脆弱性検査、PhrPack help を workflow に固定
-3. `PHRInstaller.exe` と `PhrPack.exe` の single-file publish をローカルで確認
+2. locked restore、Release build、40 テスト、脆弱性検査、ShomuJimuPack help を workflow に固定
+3. `庶務事務システムインストーラー.exe` と `庶務事務パッケージツール.exe` の single-file publish をローカルで確認
 4. 発行プレビューの出力は二つとも EXE 一ファイルだけであることを確認
-5. `PhrPack.exe help` の発行物起動成功
+5. `庶務事務パッケージツール.exe help` の発行物起動成功
 6. GitHub 上の workflow 実行結果は push 後に追記
 
 既存 UI 実装の CI 実行 `30891508837` は成功しました。locked restore、Release build、40 テスト、脆弱性検査、二つの single-file publish、起動 smoke test、Artifact upload が成功しています。
@@ -99,31 +96,33 @@
 5. WPF Release 起動 smoke test: 成功、`APPLICATION_STARTED`、`WINDOW_READY dpi=1.00`、`APPLICATION_EXITED code=0` を確認
 6. UI Automation: ファイル選択ボタン、OpenFileDialog、Tab、Enter、七段階一覧、自動テスト表示、ログ展開、完了ボタン、診断保存入口を確認
 7. UI fixture: 進捗、成功、復元の結果を確認
-8. スクリーンショット: selection、progress、success、recovered の四つを保存
+8. 当時のスクリーンショットは正式名称移行時にリポジトリから削除
 9. Release review guard: `--ui-review=success --ui-smoke` を指定しても結果 fixture を表示せず、起動、画面準備、正常終了だけを記録
 
 ローカルの Infrastructure Release testhost は再生成後も Windows アプリケーション制御により `0x800711C7` で拒否されました。同一ソースの Debug 22 件は成功しています。
 
-`windows-2022` CI 実行 `30910515194` は成功しました。Release で Core 30 件、Infrastructure 22 件、合計 52 件が成功し、0 件失敗でした。locked restore、Release build、NuGet 脆弱性検査、PhrPack command surface、二つの self-contained single-file publish、ファイル構成とハッシュ、インストーラーと PhrPack の smoke test、テスト結果と未署名検証 Artifact の upload も成功しました。
+`windows-2022` CI 実行 `30910515194` は成功しました。Release で Core 30 件、Infrastructure 22 件、合計 52 件が成功し、0 件失敗でした。locked restore、Release build、NuGet 脆弱性検査、ShomuJimuPack command surface、二つの self-contained single-file publish、ファイル構成とハッシュ、インストーラーと ShomuJimuPack の smoke test、テスト結果と未署名検証 Artifact の upload も成功しました。
 
 この UI 増分では実パッケージによるファイル、DB、サービス変更を実行していません。Release build の UI review 分岐は無効です。実行エンジン接続と隔離 VM の全工程は正式完成前の未完了項目です。
-
-追加スクリーンショット:
-
-1. `docs/evidence/screenshots/customer-wizard-selection-100.png`
-2. `docs/evidence/screenshots/customer-wizard-progress-100.png`
-3. `docs/evidence/screenshots/customer-wizard-success-100.png`
-4. `docs/evidence/screenshots/customer-wizard-recovered-100.png`
 
 ## 2026-08-04 正式表示名称
 
 1. 共通定義: `ProductIdentity.DisplayName` を「庶務事務システムインストーラー」として追加
 2. Core Release test: 31 件成功、0 件失敗
-3. Infrastructure Debug test: 22 件成功、0 件失敗
+3. Infrastructure Release test: 23 件成功、0 件失敗
 4. Solution Release build: 0 警告、0 エラー
 5. NuGet 脆弱性検査: 直接および推移的依存に既知脆弱性なし
 6. 命名走査: README、要求、運用、アーキテクチャ、変更履歴、WPF、診断レポートから旧表示名称を除去
 7. 実画面: Release WPF のタイトル、Automation 名、ヘッダー、フッターに「庶務事務システムインストーラー」を確認
-8. 互換性: 発行ファイル名と assembly 名は `PHRInstaller` を維持
+8. 配布契約: `庶務事務システムインストーラー.exe`、`.sjpkg`、`庶務事務パッケージツール.exe` へ統一
 9. UI ログ: `APPLICATION_STARTED`、`WINDOW_READY dpi=1.00`、`APPLICATION_EXITED code=0` を確認
-10. スクリーンショット: `docs/evidence/screenshots/customer-wizard-selection-renamed-100.png`
+10. 内部移行: solution、六つの project、namespace、CI、lock file を `ShomuJimuInstaller` と `ShomuJimuPack` へ移行
+11. 発行物: `庶務事務システムインストーラー.exe` 66,184,297 bytes、SHA-256 `7CE5DF31CBA75F5BBA17304B91D09C34297FA59B87FAEC6E0DF55F5E18876DB6`、`庶務事務パッケージツール.exe` 76,449,139 bytes、SHA-256 `9D1C1397E4ED0BE2D8C13EF97D04E4D4C2E615AB5E72FA3E5B50CFD2A09D5067`
+12. パッケージ契約: `.sjpkg` のみを受信し、制包ツールの全コマンド表示も `.sjpkg` に統一
+13. UI Automation tree: 旧略称 0 件
+14. スクリーンショット:
+    1. `docs/evidence/screenshots/customer-wizard-selection-shomujimu-100.png`
+    2. `docs/evidence/screenshots/customer-wizard-progress-shomujimu-100.png`
+    3. `docs/evidence/screenshots/customer-wizard-success-shomujimu-100.png`
+    4. `docs/evidence/screenshots/customer-wizard-recovered-shomujimu-100.png`
+15. 以前のパッケージ拡張子を受信対象外とする回帰テスト: 成功

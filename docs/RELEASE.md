@@ -2,21 +2,21 @@
 
 ## CI 検証
 
-GitHub Actions は `windows-2022` で locked restore、Release build、40 件以上のテスト、NuGet 脆弱性検査、PhrPack command 検査、二つの single-file publish、SHA-256、起動 smoke test を実行します。
+GitHub Actions は `windows-2022` で locked restore、Release build、40 件以上のテスト、NuGet 脆弱性検査、ShomuJimuPack command 検査、二つの single-file publish、SHA-256、起動 smoke test を実行します。
 
 CI の package builder テストは実顧客情報を含まない合成 payload と一時テスト証明書を使います。テスト証明書の秘密鍵はテストプロセス内でだけ生成し、Artifact に保存しません。
 
 ## 正式署名
 
 1. CI の同一コミットを隔離された Windows 発行機へ取得します。
-2. `dotnet restore PhrInstaller.slnx --locked-mode` を実行します。
-3. `dotnet publish` で `PHRInstaller.exe` と `PhrPack.exe` を生成します。
+2. `dotnet restore ShomuJimuInstaller.slnx --locked-mode` を実行します。
+3. `dotnet publish` で `庶務事務システムインストーラー.exe` と `庶務事務パッケージツール.exe` を生成します。
 4. 組織の Authenticode コード署名証明書で両 EXE を署名し、タイムスタンプを付与します。
 5. `Get-AuthenticodeSignature` で Valid、署名者、タイムスタンプを確認します。
 6. 署名後の SHA-256 を生成します。
 7. ネットワークを使わない隔離 VM で二つの EXE を起動します。
 
-`.phrpkg` の CMS 署名証明書と EXE の Authenticode 証明書は別の信頼用途です。どちらの秘密鍵も GitHub、一般 CI、対象サーバーへ配置しません。
+`.sjpkg` の CMS 署名証明書と EXE の Authenticode 証明書は別の信頼用途です。どちらの秘密鍵も GitHub、一般 CI、対象サーバーへ配置しません。
 
 ## 正式受入
 

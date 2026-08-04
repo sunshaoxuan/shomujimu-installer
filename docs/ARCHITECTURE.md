@@ -2,13 +2,13 @@
 
 ## 構成
 
-1. `PhrInstaller.App`
-   「庶務事務システムインストーラー」の WPF UI、画面状態、管理者実行、受信フォルダー監視を担当します。実行ファイル名は互換性のため `PHRInstaller.exe` を維持します。
-2. `PhrInstaller.Core`
+1. `ShomuJimuInstaller.App`
+   「庶務事務システムインストーラー」の WPF UI、画面状態、管理者実行、受信フォルダー監視を担当します。配布実行ファイル名は `庶務事務システムインストーラー.exe` とします。
+2. `ShomuJimuInstaller.Core`
    Manifest、バージョン、依存グラフ、実行プラン、ステップ契約を担当します。
-3. `PhrInstaller.Infrastructure`
+3. `ShomuJimuInstaller.Infrastructure`
    ZIP、CMS、SQLite、ファイル、プロセス、PowerShell、SQL、Windows 操作、ログを担当します。
-4. `PhrPack`
+4. `ShomuJimuPack`
    旧資材取込、Manifest 生成、署名、検証、表示を担当します。
 5. テストプロジェクト
    単体、統合、UI、故障注入を担当します。

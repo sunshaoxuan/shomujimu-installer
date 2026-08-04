@@ -1,8 +1,10 @@
-# `.phrpkg` パッケージ仕様 1.0
+# `.sjpkg` パッケージ仕様 1.1
 
 ## コンテナー
 
-`.phrpkg` は ZIP 形式です。ルート直下は `manifest.json`、`manifest.p7s`、`payload`、`evidence` に限定します。
+`.sjpkg` は ZIP 形式です。ルート直下は `manifest.json`、`manifest.p7s`、`payload`、`evidence` に限定します。
+
+以前の拡張子は受信対象外です。既存資材は `庶務事務パッケージツール.exe` で `.sjpkg` として再生成し、再署名します。
 
 ## Manifest の主要フィールド
 
