@@ -17,3 +17,5 @@
 15. `dotnet build src/PhrInstaller.App/PhrInstaller.App.csproj -c Release --no-restore`
 16. Windows UI Automation によるファイル選択、Tab と Enter、七段階進捗、ログ展開、成功、復元、診断保存入口の確認
 17. `.work/ui-review/logs/ui.log` と四つの customer wizard screenshot の確認
+18. `rg` による旧表示名称と正式表示名称の全リポジトリ走査
+19. Windows UI Automation による「庶務事務システムインストーラー」のウィンドウタイトル、Automation 名、ヘッダー、フッター確認

@@ -114,3 +114,16 @@
 2. `docs/evidence/screenshots/customer-wizard-progress-100.png`
 3. `docs/evidence/screenshots/customer-wizard-success-100.png`
 4. `docs/evidence/screenshots/customer-wizard-recovered-100.png`
+
+## 2026-08-04 正式表示名称
+
+1. 共通定義: `ProductIdentity.DisplayName` を「庶務事務システムインストーラー」として追加
+2. Core Release test: 31 件成功、0 件失敗
+3. Infrastructure Debug test: 22 件成功、0 件失敗
+4. Solution Release build: 0 警告、0 エラー
+5. NuGet 脆弱性検査: 直接および推移的依存に既知脆弱性なし
+6. 命名走査: README、要求、運用、アーキテクチャ、変更履歴、WPF、診断レポートから旧表示名称を除去
+7. 実画面: Release WPF のタイトル、Automation 名、ヘッダー、フッターに「庶務事務システムインストーラー」を確認
+8. 互換性: 発行ファイル名と assembly 名は `PHRInstaller` を維持
+9. UI ログ: `APPLICATION_STARTED`、`WINDOW_READY dpi=1.00`、`APPLICATION_EXITED code=0` を確認
+10. スクリーンショット: `docs/evidence/screenshots/customer-wizard-selection-renamed-100.png`

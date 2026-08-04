@@ -3,7 +3,7 @@
 ## 構成
 
 1. `PhrInstaller.App`
-   WPF UI、画面状態、管理者実行、受信フォルダー監視を担当します。
+   「庶務事務システムインストーラー」の WPF UI、画面状態、管理者実行、受信フォルダー監視を担当します。実行ファイル名は互換性のため `PHRInstaller.exe` を維持します。
 2. `PhrInstaller.Core`
    Manifest、バージョン、依存グラフ、実行プラン、ステップ契約を担当します。
 3. `PhrInstaller.Infrastructure`

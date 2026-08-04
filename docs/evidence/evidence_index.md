@@ -17,3 +17,4 @@
 | 成功と復元結論 | success と recovered screenshot、UI Automation tree | 高 | 結果画面は UI fixture |
 | 受信パッケージ隔離 | `PackageInboxService` と 22 件の Infrastructure test | 高 | ローカル Release testhost は端末ポリシーで拒否、Debug と CI で検証 |
 | 顧客向け UI 増分の Release CI | GitHub Actions `30910515194` | 高 | 未署名検証 Artifact、正式署名前 |
+| 正式表示名称 | `ProductIdentity.DisplayName`、WPF UI Automation、README、要求仕様、`customer-wizard-selection-renamed-100.png` | 高 | 実行ファイル名は互換性のため `PHRInstaller.exe` |

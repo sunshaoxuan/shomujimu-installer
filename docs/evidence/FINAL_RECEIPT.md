@@ -7,3 +7,5 @@ Windows Server 2022 VM、150 と 200 パーセント実 DPI、正式 Authenticod
 顧客向け UI は三段階へ変更しました。顧客はパッケージ選択、開始、待機、結果確認だけを行います。内部処理は七段階へ集約し、動作確認テスト、完全ログ、成功結論、復元結論を可視化しました。100 パーセント DPI の実画面、UI Automation、Tab と Enter、ログ、四つの screenshot を確認しました。
 
 Core 30 件と Infrastructure Debug 22 件が成功し、WPF Release build と起動 smoke test が成功しました。`windows-2022` CI 実行 `30910515194` では Release の Core 30 件と Infrastructure 22 件、合計 52 件、二つの single-file publish、smoke test、脆弱性検査、Artifact upload が成功しました。進捗と結果の screenshot は UI fixture であり、実インストール成功の証拠には使用しません。
+
+正式表示名称を「庶務事務システムインストーラー」へ統一しました。表示名称は共通の `ProductIdentity` から WPF タイトル、Automation 名、ヘッダー、診断レポートへ供給します。技術的な実行ファイル名は互換性のため `PHRInstaller.exe` を維持します。

@@ -376,7 +376,7 @@ public partial class MainWindow : Window
     };
     if (dialog.ShowDialog(this) != true) return;
     var report = string.Join(Environment.NewLine,
-        "PHR Installer 診断レポート",
+        $"{ProductIdentity.DisplayName} 診断レポート",
         $"作成日時: {DateTimeOffset.Now:O}",
         $"結果: {ResultTitleText.Text}",
         $"環境: {ResultEnvironmentText.Text}",

@@ -2,7 +2,7 @@
 
 ## 初回起動
 
-1. `PHRInstaller.exe` を管理者として起動します。
+1. 「庶務事務システムインストーラー」の `PHRInstaller.exe` を管理者として起動します。
 2. `packages\incoming`、`archive`、`quarantine`、`state`、`backup`、`logs`、`reports` が作成されたことを確認します。
 3. 信頼証明書一覧を確認します。
 

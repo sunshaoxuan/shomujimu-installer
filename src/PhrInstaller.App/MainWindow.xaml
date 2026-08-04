@@ -1,11 +1,12 @@
 <Window x:Class="PhrInstaller.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PHR Installer"
+        xmlns:identity="clr-namespace:PhrInstaller.Core.Presentation;assembly=PhrInstaller.Core"
+        Title="{x:Static identity:ProductIdentity.DisplayName}"
         Width="1280" Height="800" MinWidth="1120" MinHeight="720"
         WindowStartupLocation="CenterScreen"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        AutomationProperties.Name="PHR インストーラー">
+        AutomationProperties.Name="{x:Static identity:ProductIdentity.DisplayName}">
   <Grid Background="{StaticResource CanvasBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="92" />
@@ -30,7 +31,7 @@
           </Viewbox>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="One人事" FontSize="22" FontWeight="Bold" Foreground="{StaticResource BrandBrush}" />
-            <TextBlock Text="PHR インストーラー" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" />
+            <TextBlock Text="{x:Static identity:ProductIdentity.DisplayName}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" />
           </StackPanel>
         </StackPanel>
 
@@ -276,7 +277,10 @@
     <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
       <Grid Margin="34,0">
         <TextBlock x:Name="FooterStatusText" Text="パッケージを選択してください" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
-        <TextBlock Text="PHR Installer 1.0.0" Foreground="{StaticResource MutedBrush}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <TextBlock Text="{x:Static identity:ProductIdentity.DisplayName}" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+          <TextBlock Text="  1.0.0" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+        </StackPanel>
       </Grid>
     </Border>
   </Grid>
