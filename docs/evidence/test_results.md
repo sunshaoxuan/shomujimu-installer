@@ -48,3 +48,33 @@
 4. ForeignTable、Function、Procedure、その他のパッチ SQL 順序
 5. backend 単側と web 単側パッチ
 6. 管理者確認済み移行基線と平文設定値の非保存
+
+## 2026-08-04 WPF UI
+
+実行環境: Windows 11 Pro 10.0.26200、x64、実 DPI 100 パーセント
+
+結果:
+
+1. Release build は 0 警告、0 エラー
+2. 全 40 テスト成功
+3. 管理者 manifest で実画面起動成功
+4. 八画面の Windows UI Automation 名と画面遷移を確認
+5. 上下矢印によるキーボードページ遷移を確認
+6. 事前検証ボタンの操作と結果表示を確認
+7. `ui.log` に起動、画面準備、ページ遷移、正常終了を記録
+8. 修正後の起動時刻以降に Application Error または .NET Runtime エラーなし
+9. self-contained single-file 発行成功、サイズ 66,157,913 bytes、SHA-256 `EA7D69B3C4F89B05B7980F1817A5CFCD842A82A8E9484617292E7C71599E710C`
+
+スクリーンショット:
+
+1. `docs/evidence/screenshots/overview-100.png`
+2. `docs/evidence/screenshots/history-100.png`
+
+未完了の実機検証:
+
+1. Windows Server 2022 Desktop Experience VM
+2. 150 パーセントと 200 パーセントの実 DPI
+3. Authenticode 正式署名後の単一ファイル起動
+4. 実顧客を含まない合成パッケージを使った全工程
+
+現在端末のアプリケーション制御は未署名の発行用単一ファイルを拒否しました。複数ファイルの Release build は正常起動しています。正式署名後に発行用 smoke test を再実行します。

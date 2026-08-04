@@ -1,12 +1,187 @@
-﻿<Window x:Class="PhrInstaller.App.MainWindow"
+<Window x:Class="PhrInstaller.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:PhrInstaller.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="PHR Installer"
+        Width="1280" Height="800" MinWidth="1120" MinHeight="720"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="264" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
 
+    <Border Grid.Column="0" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+      <Grid Margin="24,22,18,20">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+          <Viewbox Width="38" Height="32" Margin="0,0,10,0">
+            <Canvas Width="216" Height="146">
+              <Path Fill="{StaticResource BrandBrush}" Data="M184.365,144.967 H32.039 V144.942 C13.935,144.967 0.272,131.297 0.272,114.434 C0.272,97.878 13.441,84.4 29.87,83.915 C28.114,79.361 27.151,74.413 27.151,69.239 C27.151,46.719 45.397,28.463 67.904,28.463 C74.194,28.463 80.151,29.889 85.47,32.435 C97.416,20.421 113.956,12.984 132.232,12.984 C168.662,12.984 198.194,42.533 198.194,78.984 C198.194,81.659 198.035,84.298 197.726,86.89 C207.978,91.812 215.058,102.296 215.058,114.434 C215.058,131.051 201.792,144.567 185.278,144.959 Z" />
+              <TextBlock Canvas.Left="49" Canvas.Top="47" Text="HR" FontSize="60" FontWeight="Black" Foreground="White" />
+            </Canvas>
+          </Viewbox>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="One人事" FontSize="22" FontWeight="Bold" Foreground="{StaticResource BrandBrush}" />
+            <TextBlock Text="PHR INSTALLER" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" />
+          </StackPanel>
+        </StackPanel>
+        <Border Grid.Row="1" Background="#FFF4EE" CornerRadius="12" Padding="10,5" HorizontalAlignment="Left" Margin="0,0,0,20">
+          <TextBlock Text="ON-PREMISES  •  v1.0.0" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrandBrush}" />
+        </Border>
+
+        <ListBox x:Name="NavigationList" Grid.Row="2" SelectionChanged="NavigationList_OnSelectionChanged"
+                 BorderThickness="0" Background="Transparent" SelectedIndex="0"
+                 AutomationProperties.Name="メインナビゲーション">
+          <ListBox.Resources>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="Padding" Value="14,11" />
+              <Setter Property="Margin" Value="0,2" />
+              <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+              <Setter Property="Cursor" Value="Hand" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="ItemBorder" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                      <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="ItemBorder" Property="Background" Value="#FFF0E9" />
+                        <Setter Property="Foreground" Value="{StaticResource BrandBrush}" />
+                      </Trigger>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="ItemBorder" Property="Background" Value="#FFF8F5" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.Resources>
+          <ListBoxItem AutomationProperties.Name="環境サマリー"><TextBlock Text="⌂  環境サマリー" FontWeight="SemiBold" /></ListBoxItem>
+          <ListBoxItem AutomationProperties.Name="受信パッケージ"><TextBlock Text="▣  受信パッケージ" FontWeight="SemiBold" /></ListBoxItem>
+          <ListBoxItem AutomationProperties.Name="事前検証"><TextBlock Text="✓  事前検証" FontWeight="SemiBold" /></ListBoxItem>
+          <ListBoxItem AutomationProperties.Name="実施プラン"><TextBlock Text="≡  実施プラン" FontWeight="SemiBold" /></ListBoxItem>
+          <ListBoxItem AutomationProperties.Name="実行進捗"><TextBlock Text="▶  実行進捗" FontWeight="SemiBold" /></ListBoxItem>
+          <ListBoxItem AutomationProperties.Name="業務確認"><TextBlock Text="?  業務確認" FontWeight="SemiBold" /></ListBoxItem>
+          <ListBoxItem AutomationProperties.Name="完了と復元"><TextBlock Text="◎  完了と復元" FontWeight="SemiBold" /></ListBoxItem>
+          <ListBoxItem AutomationProperties.Name="履歴と診断"><TextBlock Text="◷  履歴と診断" FontWeight="SemiBold" /></ListBoxItem>
+        </ListBox>
+
+        <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="14" Background="#F7F8FA">
+          <StackPanel>
+            <TextBlock Text="管理者モード" FontWeight="Bold" />
+            <TextBlock x:Name="AdministratorStatusText" Text="権限を確認中" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Column="1" Margin="38,28,38,30">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock x:Name="PageTitleText" Text="環境サマリー" FontSize="28" FontWeight="Bold" />
+          <TextBlock x:Name="PageDescriptionText" Text="現在の環境、製品版、コンポーネントと健康状態を確認します。" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse Width="9" Height="9" Fill="{StaticResource SuccessBrush}" Margin="0,0,8,0" />
+          <TextBlock Text="オフライン対応" FontWeight="SemiBold" />
+        </StackPanel>
+      </Grid>
+
+      <Grid Grid.Row="1" Margin="0,26,0,0">
+        <Grid x:Name="OverviewPage">
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="16" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+          <UniformGrid Rows="1" Columns="4">
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,10,0"><StackPanel><TextBlock Text="製品バージョン" Foreground="{StaticResource MutedBrush}" /><TextBlock Text="1.5.0" FontSize="28" FontWeight="Bold" Margin="0,8,0,0" /><TextBlock Text="基線確認待ち" Foreground="{StaticResource BrandBrush}" Margin="0,5,0,0" /></StackPanel></Border>
+            <Border Style="{StaticResource CardStyle}" Margin="4,0,6,0"><StackPanel><TextBlock Text="リリース版" Foreground="{StaticResource MutedBrush}" /><TextBlock Text="未移行" FontSize="24" FontWeight="Bold" Margin="0,10,0,0" /><TextBlock Text="旧記録を読み取り可能" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0" /></StackPanel></Border>
+            <Border Style="{StaticResource CardStyle}" Margin="6,0,4,0"><StackPanel><TextBlock Text="受信パッケージ" Foreground="{StaticResource MutedBrush}" /><TextBlock x:Name="PackageCountText" Text="0" FontSize="28" FontWeight="Bold" Margin="0,8,0,0" /><TextBlock Text="署名検証前" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" /></StackPanel></Border>
+            <Border Style="{StaticResource CardStyle}" Margin="10,0,0,0"><StackPanel><TextBlock Text="復旧状態" Foreground="{StaticResource MutedBrush}" /><StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Ellipse Width="12" Height="12" Fill="{StaticResource SuccessBrush}" Margin="0,0,8,0" /><TextBlock Text="実行可能" FontSize="20" FontWeight="Bold" /></StackPanel><TextBlock Text="RecoveryRequired なし" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" /></StackPanel></Border>
+          </UniformGrid>
+          <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel>
+                <TextBlock Text="環境の検出" FontSize="19" FontWeight="Bold" />
+                <TextBlock Text="新規導入または既存環境の移行を開始できます。移行時は旧記録を変更せず、確認済みの新基線を作成します。" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,18" />
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="150" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><TextBlock Text="対象 OS" Foreground="{StaticResource MutedBrush}" /><TextBlock Grid.Column="1" Text="Windows Server 2022 以降  x64" FontWeight="SemiBold" /></Grid>
+                <Separator Margin="0,13" />
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="150" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><TextBlock Text="インストール先" Foreground="{StaticResource MutedBrush}" /><TextBlock Grid.Column="1" Text="未確定" FontWeight="SemiBold" /></Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,24,0,0"><Button Content="受信フォルダーを確認" Style="{StaticResource PrimaryButton}" Click="ScanPackages_OnClick" AutomationProperties.Name="受信フォルダーを確認" /><Button Content="旧環境を検出" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Click="Migration_OnClick" AutomationProperties.Name="旧環境を検出" /></StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+              <StackPanel>
+                <TextBlock Text="コンポーネント" FontSize="19" FontWeight="Bold" />
+                <ItemsControl Margin="0,12,0,0">
+                  <ItemsControl.Items>
+                    <Grid Margin="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="PostgreSQL" /><TextBlock Grid.Column="1" Text="実機検出待ち" Foreground="{StaticResource MutedBrush}" /></Grid>
+                    <Grid Margin="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Nginx / Backend / Web" /><TextBlock Grid.Column="1" Text="未確認" Foreground="{StaticResource MutedBrush}" /></Grid>
+                    <Grid Margin="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Redis / MinIO" /><TextBlock Grid.Column="1" Text="未確認" Foreground="{StaticResource MutedBrush}" /></Grid>
+                    <Grid Margin="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Database Schema" /><TextBlock Grid.Column="1" Text="未確認" Foreground="{StaticResource MutedBrush}" /></Grid>
+                  </ItemsControl.Items>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Grid>
+
+        <Grid x:Name="PackagesPage" Visibility="Collapsed">
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="16" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+          <Border Style="{StaticResource CardStyle}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="受信フォルダー" FontWeight="Bold" /><TextBlock x:Name="IncomingPathText" Text="packages\incoming" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" /></StackPanel><Button Grid.Column="1" Content="再スキャン" Style="{StaticResource PrimaryButton}" Click="ScanPackages_OnClick" AutomationProperties.Name="パッケージを再スキャン" /></Grid></Border>
+          <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><TextBlock Text="ファイル" FontWeight="Bold" /><TextBlock Grid.Column="1" Text="種類" FontWeight="Bold" /><TextBlock Grid.Column="2" Text="リリース" FontWeight="Bold" /><TextBlock Grid.Column="3" Text="検証" FontWeight="Bold" /></Grid><ListBox x:Name="PackageList" Grid.Row="1" Margin="0,14,0,0" BorderThickness="0" AutomationProperties.Name="受信パッケージ一覧" /></Grid>
+          </Border>
+        </Grid>
+
+        <Grid x:Name="PreflightPage" Visibility="Collapsed">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="1.4*" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="事前検証項目" FontSize="20" FontWeight="Bold" /><ItemsControl Margin="0,16,0,0"><ItemsControl.Items><TextBlock Text="○  管理者権限と OS ビルド" Margin="0,8" /><TextBlock Text="○  パッケージ署名と署名者" Margin="0,8" /><TextBlock Text="○  payload SHA-256" Margin="0,8" /><TextBlock Text="○  顧客、環境、製品 UUID" Margin="0,8" /><TextBlock Text="○  一意なバージョン依存チェーン" Margin="0,8" /><TextBlock Text="○  すべての変更の補償と復元プローブ" Margin="0,8" /></ItemsControl.Items></ItemsControl><Button Content="事前検証を開始" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,24,0,0" Click="Preflight_OnClick" AutomationProperties.Name="事前検証を開始" /></StackPanel></Border>
+          <Border Grid.Column="2" Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="検証結果" FontSize="20" FontWeight="Bold" /><TextBlock x:Name="PreflightStatusText" Text="受信パッケージを選択してください。" Foreground="{StaticResource MutedBrush}" Margin="0,16,0,0" /><ProgressBar x:Name="PreflightProgress" Height="8" Minimum="0" Maximum="100" Value="0" Margin="0,20,0,0" Foreground="{StaticResource SuccessBrush}" /></StackPanel></Border>
+        </Grid>
+
+        <Grid x:Name="PlanPage" Visibility="Collapsed">
+          <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+          <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="一意な実施チェーン" FontSize="20" FontWeight="Bold" /><TextBlock Text="現在状態から到達可能な最高互換 releaseSequence を表示します。" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,20" /><ItemsControl><ItemsControl.Items><TextBlock Text="01  現在状態と RecoveryRequired の確認" Margin="0,9" /><TextBlock Text="02  ファイル、DB、サービス、タスクのバックアップ" Margin="0,9" /><TextBlock Text="03  SQL を依存順に適用" Margin="0,9" /><TextBlock Text="04  backend と web の存在側を置換" Margin="0,9" /><TextBlock Text="05  package.upgrade.ps1 とサービス再起動" Margin="0,9" /><TextBlock Text="06  HTTP、DB オブジェクト、バージョン検証" Margin="0,9" /></ItemsControl.Items></ItemsControl></StackPanel></Border>
+          <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0"><Button Content="プランを承認" Style="{StaticResource PrimaryButton}" Click="ApprovePlan_OnClick" AutomationProperties.Name="実施プランを承認" /></StackPanel>
+        </Grid>
+
+        <Grid x:Name="ProgressPage" Visibility="Collapsed">
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="16" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+          <Border Style="{StaticResource CardStyle}"><StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="実行状況" FontSize="20" FontWeight="Bold" /><TextBlock Grid.Column="1" x:Name="ExecutionPercentText" Text="0%" FontWeight="Bold" Foreground="{StaticResource BrandBrush}" /></Grid><ProgressBar x:Name="ExecutionProgress" Height="10" Maximum="100" Value="0" Margin="0,18,0,0" Foreground="{StaticResource BrandBrush}" /></StackPanel></Border>
+          <Border Grid.Row="2" Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="追加式イベントログ" FontSize="18" FontWeight="Bold" /><ListBox x:Name="ExecutionLogList" BorderThickness="0" Margin="0,12,0,0" Height="300" AutomationProperties.Name="実行イベントログ"><ListBoxItem Content="実施プランの承認待ち" /></ListBox><Button x:Name="ExecuteButton" Content="実行を開始" IsEnabled="False" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,18,0,0" Click="Execute_OnClick" AutomationProperties.Name="インストール実行を開始" /></StackPanel></Border>
+        </Grid>
+
+        <Grid x:Name="CheckpointPage" Visibility="Collapsed">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <Border Style="{StaticResource CardStyle}"><StackPanel><Border Background="#FFF0E9" CornerRadius="14" Padding="10,5" HorizontalAlignment="Left"><TextBlock Text="業務確認  1 / 1" Foreground="{StaticResource BrandBrush}" FontWeight="Bold" /></Border><TextBlock Text="Public 人事給与の前提データ" FontSize="23" FontWeight="Bold" Margin="0,18,0,0" /><TextBlock Text="給与、源泉徴収または発令データの生成結果を確認します。条件が満たされるまで、この一項目だけを表示します。" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,18" /><TextBlock Text="確認対象" FontWeight="Bold" /><ComboBox x:Name="BusinessRequirementCombo" Margin="0,8,0,0" SelectedIndex="0" AutomationProperties.Name="業務前提条件"><ComboBoxItem Content="給与明細データ" /><ComboBoxItem Content="源泉徴収票データ" /><ComboBoxItem Content="発令情報データ" /></ComboBox><CheckBox x:Name="BusinessConfirmedCheck" Content="API または DB プローブで生成済みを確認した" Margin="0,22,0,0" AutomationProperties.Name="前提データを確認済み" /><Button Content="確認して続行" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,24,0,0" Click="BusinessCheckpoint_OnClick" AutomationProperties.Name="業務確認を完了" /></StackPanel></Border>
+          <Border Grid.Column="2" Style="{StaticResource CardStyle}" Background="#F2FEFE"><StackPanel><TextBlock Text="監査記録" FontSize="18" FontWeight="Bold" /><TextBlock Text="選択値、確認者、確認時刻、プローブ結果を実行 UUID に関連付けます。パスワード値は記録しません。" Foreground="{StaticResource MutedBrush}" Margin="0,12,0,0" /></StackPanel></Border>
+        </Grid>
+
+        <Grid x:Name="ResultPage" Visibility="Collapsed">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <Border Style="{StaticResource CardStyle}"><StackPanel><Ellipse Width="58" Height="58" Fill="{StaticResource SuccessBrush}" HorizontalAlignment="Left" /><TextBlock Text="完了結果" FontSize="23" FontWeight="Bold" Margin="0,16,0,0" /><TextBlock Text="成功時は製品版、リリース版、コンポーネント版と全検証結果を表示します。" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0" /><Separator Margin="0,22" /><TextBlock Text="現在は実行結果がありません。" /></StackPanel></Border>
+          <Border Grid.Column="2" Style="{StaticResource CardStyle}" Background="#FFF8F5"><StackPanel><TextBlock Text="自動ロールバック" FontSize="23" FontWeight="Bold" /><TextBlock Text="失敗時は完了済みステップを依存関係の逆順で補償し、復元プローブを実行します。" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0" /><TextBlock Text="部分復元は成功として扱いません。連続失敗時は RecoveryRequired になります。" Foreground="{StaticResource BrandBrush}" FontWeight="SemiBold" Margin="0,18,0,0" /></StackPanel></Border>
+        </Grid>
+
+        <Grid x:Name="HistoryPage" Visibility="Collapsed">
+          <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="16" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+          <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="実行履歴とバックアップ" FontSize="20" FontWeight="Bold" /><Grid Margin="0,18,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition Width="150" /><ColumnDefinition Width="*" /><ColumnDefinition Width="130" /></Grid.ColumnDefinitions><TextBlock Text="実行 UUID" FontWeight="Bold" /><TextBlock Grid.Column="1" Text="状態" FontWeight="Bold" /><TextBlock Grid.Column="2" Text="リリース" FontWeight="Bold" /><TextBlock Grid.Column="3" Text="バックアップ" FontWeight="Bold" /></Grid><Separator Margin="0,10" /><TextBlock Text="履歴はまだありません。旧 upgrade_record.json と backup_log.json は移行証拠として読み取り専用です。" Foreground="{StaticResource MutedBrush}" /></StackPanel></Border>
+          <Border Grid.Row="2" Style="{StaticResource CardStyle}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="脱敏診断パッケージ" FontWeight="Bold" /><TextBlock Text="イベント、検証結果、Windows イベント情報、ハッシュを収録し、秘密値を除外します。" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" /></StackPanel><Button Grid.Column="1" Content="診断を生成" Style="{StaticResource SecondaryButton}" IsEnabled="False" AutomationProperties.Name="診断パッケージを生成" /></Grid></Border>
+        </Grid>
+      </Grid>
     </Grid>
+  </Grid>
 </Window>
