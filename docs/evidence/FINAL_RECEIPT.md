@@ -11,3 +11,5 @@ Core 30 件と Infrastructure Debug 22 件が成功し、WPF Release build と�
 正式表示名称を「庶務事務システムインストーラー」へ統一しました。表示名称は共通の `ProductIdentity` から WPF タイトル、Automation 名、ヘッダー、診断レポートへ供給します。配布実行ファイルは `庶務事務システムインストーラー.exe`、署名パッケージは `.sjpkg`、制包ツールは `庶務事務パッケージツール.exe` です。
 
 内部 solution、project、namespace、CI、lock file を `ShomuJimuInstaller` と `ShomuJimuPack` へ移行しました。Core Release 31 件と Infrastructure Release 23 件が成功し、追跡対象の内容とファイル名に旧略称が 0 件であることを確認しました。
+
+GitHub リポジトリは `https://github.com/sunshaoxuan/shomujimu-installer` へ移行しました。commit `73544f4` に対する `windows-2022` CI 実行 `30917992412` は、restore、Release build、54 tests、脆弱性検査、二つの single-file publish、二つの smoke test、Artifact upload を含めて成功しました。

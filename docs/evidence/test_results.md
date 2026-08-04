@@ -126,3 +126,4 @@
     3. `docs/evidence/screenshots/customer-wizard-success-shomujimu-100.png`
     4. `docs/evidence/screenshots/customer-wizard-recovered-shomujimu-100.png`
 15. 以前のパッケージ拡張子を受信対象外とする回帰テスト: 成功
+16. `windows-2022` CI 実行 `30917992412`: commit `73544f4` に対する restore、build、54 tests、脆弱性検査、二つの single-file publish、二つの smoke test、Artifact upload がすべて成功
