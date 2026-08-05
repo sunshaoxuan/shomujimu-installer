@@ -27,3 +27,4 @@
 | 合成初期導入制包 | `import-initial`、`verify`、`inspect` の 2026-08-05 実行結果 | 高 | インストール実行は行わず、制包と検査だけを実施 |
 | 初期導入秘密値隔離 | 合成三秘密値走査、Manifest と evidence 0 件、入れ子 `config.ini` 1 ファイル | 高 | 合成値だけで検証、顧客値は使用していない |
 | 初期導入 WPF 実行接続 | `MainWindow.ExecuteInitialInstallationAsync`、実行イベントから検証件数表示、ONPREMISE progress と success screenshot | 中 | screenshot は Debug fixture、VM 実行は未検証 |
+| ONPREMISE 増分 CI | GitHub Actions run `31011728296`、commit `4adb910`、69 tests と全 publish smoke step 成功 | 高 | unsigned verification artifact、正式署名前 |

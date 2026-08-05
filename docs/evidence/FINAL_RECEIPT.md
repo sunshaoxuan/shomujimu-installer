@@ -16,4 +16,4 @@ GitHub リポジトリは `https://github.com/sunshaoxuan/shomujimu-installer` �
 
 2026-08-05 に ONPREMISE の「４．OHRサービスをインストール手順」を初期導入パッケージへ変換する実装を追加しました。対象サーバーは Excel を解析しません。制包側の `initial-install-parameters.json`、出荷物インスペクター、署名済み依存ステップ、三つのオフライン PowerShell asset、PostgreSQL handler、WPF 実行接続によって九項目を自動化します。
 
-合成初期導入資材による制包、署名、検証、表示、秘密値配置走査は成功しました。Core 35 件と ONPREMISE focused 10 件は成功しています。SQLite 2 件は現在端末のアプリケーション制御で拒否されました。WPF Debug fixture は 100 パーセント DPI の progress と success 画面、UI Automation、UI log、Application event を確認しました。新増分の `windows-2022` CI、Windows Server 2022 隔離 VM 全新規導入と故障注入は未完了です。このレシートは実装候補のローカル証拠であり、正式完成または正式発行の判定ではありません。
+合成初期導入資材による制包、署名、検証、表示、秘密値配置走査は成功しました。Core 35 件と ONPREMISE focused 10 件は成功しています。ローカルで拒否された SQLite 2 件を含む Infrastructure 34 件は GitHub Actions run `31011728296` の `windows-2022` で成功しました。CI 全体は Core 35 件と Infrastructure 34 件、合計 69 件、Release build、脆弱性検査、二つの single-file publish、二つの smoke test、artifact upload が成功しました。WPF Debug fixture は 100 パーセント DPI の progress と success 画面、UI Automation、UI log、Application event を確認しました。Windows Server 2022 隔離 VM 全新規導入と故障注入は未完了です。このレシートは実装候補と CI の証拠であり、正式完成または正式発行の判定ではありません。

@@ -23,7 +23,8 @@
 | HTTP 動作確認 | Manifest `HttpCheck` | 合成 inspect | ローカル合格 | 実 URL 待ち |
 | 顧客可視進捗 | 七段階と実検証件数 | WPF build、UI Automation、progress と success screenshot | ローカル合格 | VM screenshot 待ち |
 | 署名とハッシュ | CMS detached signature、全 file SHA-256 | 合成 `verify` 成功 | ローカル合格 | 正式証明書待ち |
+| Windows CI | Release build、全 test、脆弱性、single-file、smoke | run `31011728296`、69 件成功 | CI 合格 | 正式署名待ち |
 
 ## 正式完成ゲート
 
-現在の結論は `実機待ち` です。`windows-2022` CI、新増分の WPF screenshot、Windows Server 2022 隔離 VM の全新規導入、各故障点ロールバックが揃った後に、この表を先頭から全項目再確認します。全項目が合格した時点だけ正式完成へ変更します。
+現在の結論は `実機待ち` です。Windows Server 2022 隔離 VM の全新規導入、実パッケージに基づく WPF screenshot、各故障点ロールバックが揃った後に、この表を先頭から全項目再確認します。全項目が合格した時点だけ正式完成へ変更します。

@@ -158,10 +158,9 @@ Release build:
 
 未完了:
 
-1. `windows-2022` CI の全テスト
-2. 実初期導入パッケージの実行結果に基づく WPF 進捗、テスト件数、結果 screenshot
-3. Windows Server 2022 隔離 VM の suite、PostgreSQL、MinIO、起動タスク、HTTP
-4. 各故障点の実環境自動ロールバック
+1. 実初期導入パッケージの実行結果に基づく WPF 進捗、テスト件数、結果 screenshot
+2. Windows Server 2022 隔離 VM の suite、PostgreSQL、MinIO、起動タスク、HTTP
+3. 各故障点の実環境自動ロールバック
 
 WPF Debug UI fixture:
 
@@ -174,3 +173,15 @@ WPF Debug UI fixture:
 7. screenshot は `onpremise-initial-progress-100.jpg` と `onpremise-initial-success-100.jpg`
 
 画面は Debug fixture であり、実サーバー処理の成功証拠には使用しません。WPF 変更の表示、Automation、ログ、異常終了の有無を確認する証拠です。
+
+`windows-2022` CI:
+
+1. GitHub Actions run `31011728296`、commit `4adb910`、結論 success
+2. locked SDK setup と locked restore 成功
+3. Release build は警告 0、エラー 0
+4. Core 35 件、Infrastructure 34 件、合計 69 件成功、失敗 0、skip 0
+5. 6 project の直接および推移的 NuGet 依存に既知脆弱性 0 件
+6. 制包ツール command surface 成功
+7. 二つの self-contained single-file publish と file layout、SHA-256 作成成功
+8. インストーラーと制包ツールの smoke test 成功
+9. test results と unsigned verification artifacts の upload 成功
