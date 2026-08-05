@@ -32,7 +32,7 @@ internal static class ShomuJimuPackProgram
         _ => throw new CliException($"不明なコマンドです: {args[0]}")
       };
     }
-    catch (Exception exception) when (exception is CliException or ManifestValidationException or PackageVerificationException
+    catch (Exception exception) when (exception is CliException or ManifestValidationException or PackageVerificationException or JsonException
         or LegacyPackageInspectionException or IOException or UnauthorizedAccessException)
     {
       Console.Error.WriteLine($"ERROR: {exception.Message}");
@@ -65,9 +65,8 @@ internal static class ShomuJimuPackProgram
     var template = PackageManifest.Parse(await File.ReadAllBytesAsync(manifestPath));
     if (template.PackageKind != expectedKind)
       throw new CliException($"manifest.packageKind は {expectedKind} である必要があります。");
-    var inspection = expectedKind == PackageKind.Initial
-        ? (object)LegacyPackageInspector.InspectInitial(legacySource)
-        : LegacyPackageInspector.InspectPatch(legacySource);
+    var initialInspection = expectedKind == PackageKind.Initial ? LegacyPackageInspector.InspectInitial(legacySource) : null;
+    var inspection = (object?)initialInspection ?? LegacyPackageInspector.InspectPatch(legacySource);
 
     var staging = Path.Combine(Path.GetDirectoryName(output)!, $".shomujimupack-import-{Guid.NewGuid():N}");
     try
@@ -80,7 +79,16 @@ internal static class ShomuJimuPackProgram
           $"kind={expectedKind}{Environment.NewLine}source={legacySource}{Environment.NewLine}importedAt={DateTimeOffset.UtcNow:O}{Environment.NewLine}");
       await File.WriteAllTextAsync(Path.Combine(evidence, "legacy-inspection.json"),
           JsonSerializer.Serialize(inspection, new JsonSerializerOptions { WriteIndented = true }));
+      if (initialInspection is not null)
+      {
+        var parametersPath = Path.GetFullPath(Required(options, "install-parameters"));
+        var parameters = InitialInstallationParameters.Parse(await File.ReadAllBytesAsync(parametersPath));
+        template = await InitialInstallationPackageAdapter.PrepareAsync(staging, initialInspection, parameters, template);
+      }
+      var adaptedManifestPath = Path.Combine(staging, "manifest.template.json");
+      await File.WriteAllBytesAsync(adaptedManifestPath, template.ToJsonBytes());
       var forwarded = new Dictionary<string, string>(options, StringComparer.OrdinalIgnoreCase) { ["source"] = staging };
+      forwarded["manifest"] = adaptedManifestPath;
       return await BuildSignAsync(forwarded);
     }
     finally
@@ -179,7 +187,7 @@ internal static class ShomuJimuPackProgram
             庶務事務パッケージツール
 
             build-sign     --source <payload-root> --manifest <manifest.json> --output <file.sjpkg> --certificate <signing.pfx> [--password-env <ENV>]
-            import-initial --source <legacy-root>  --manifest <manifest.json> --output <file.sjpkg> --certificate <signing.pfx> [--password-env <ENV>]
+            import-initial --source <legacy-root>  --manifest <manifest.json> --install-parameters <initial-install-parameters.json> --output <file.sjpkg> --certificate <signing.pfx> [--password-env <ENV>]
             import-patch   --source <legacy-root>  --manifest <manifest.json> --output <file.sjpkg> --certificate <signing.pfx> [--password-env <ENV>]
             verify         --package <file.sjpkg> --trust <root1.cer;root2.cer>
             inspect        --package <file.sjpkg>

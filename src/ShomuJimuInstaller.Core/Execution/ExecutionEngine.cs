@@ -62,6 +62,7 @@ public sealed class ExecutionEngine(
         if (result is null || !result.Succeeded)
           throw new StepExecutionException(step.StepId, result?.Message ?? "ステップ結果がありません。");
 
+        completed.Add(step);
         if (step.SuccessProbe is not null)
         {
           var successProbe = await ExecuteActionAsync(step, step.SuccessProbe, "SUCCESS_PROBE", context, cancellationToken).ConfigureAwait(false);
@@ -69,7 +70,6 @@ public sealed class ExecutionEngine(
             throw new StepExecutionException(step.StepId, $"成功プローブに失敗しました: {successProbe.Message}");
         }
 
-        completed.Add(step);
         await Append(context, "STEP_SUCCEEDED", step, result.Message, cancellationToken, result.Output).ConfigureAwait(false);
       }
 

@@ -13,3 +13,7 @@ Core 30 件と Infrastructure Debug 22 件が成功し、WPF Release build と�
 内部 solution、project、namespace、CI、lock file を `ShomuJimuInstaller` と `ShomuJimuPack` へ移行しました。Core Release 31 件と Infrastructure Release 23 件が成功し、追跡対象の内容とファイル名に旧略称が 0 件であることを確認しました。
 
 GitHub リポジトリは `https://github.com/sunshaoxuan/shomujimu-installer` へ移行しました。commit `73544f4` に対する `windows-2022` CI 実行 `30917992412` は、restore、Release build、54 tests、脆弱性検査、二つの single-file publish、二つの smoke test、Artifact upload を含めて成功しました。
+
+2026-08-05 に ONPREMISE の「４．OHRサービスをインストール手順」を初期導入パッケージへ変換する実装を追加しました。対象サーバーは Excel を解析しません。制包側の `initial-install-parameters.json`、出荷物インスペクター、署名済み依存ステップ、三つのオフライン PowerShell asset、PostgreSQL handler、WPF 実行接続によって九項目を自動化します。
+
+合成初期導入資材による制包、署名、検証、表示、秘密値配置走査は成功しました。Core 35 件と ONPREMISE focused 10 件は成功しています。SQLite 2 件は現在端末のアプリケーション制御で拒否されました。WPF Debug fixture は 100 パーセント DPI の progress と success 画面、UI Automation、UI log、Application event を確認しました。新増分の `windows-2022` CI、Windows Server 2022 隔離 VM 全新規導入と故障注入は未完了です。このレシートは実装候補のローカル証拠であり、正式完成または正式発行の判定ではありません。

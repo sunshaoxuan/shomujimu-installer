@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 
 namespace ShomuJimuInstaller.Infrastructure.Adapters;
 
@@ -6,9 +7,16 @@ public sealed record SqlPhaseInspection(string Phase, IReadOnlyList<string> Scri
 
 public sealed record LegacyInitialInspection(
     string StandaloneArchive,
+    string StandaloneRootEntry,
+    string ConfigurationEntry,
+    string ConfigurationSha256,
+    IReadOnlyList<string> ConfigurationKeys,
+    IReadOnlyDictionary<string, string> DetectedParameters,
+    IReadOnlyList<string> ServiceNames,
     string SuiteInstallEntry,
     string SuiteStartEntry,
     string SuiteStopEntry,
+    string SuiteUninstallEntry,
     string UpgradeEntry,
     string ScheduledTaskEntry,
     bool HasBackend,
@@ -42,9 +50,11 @@ public static class LegacyPackageInspector
     using var archive = ZipFile.OpenRead(archivePath);
     var entries = archive.Entries.Select(entry => Normalize(entry.FullName)).ToList();
 
+    var configuration = RequiredSingleEntry(entries, "bin/kernel/config.ini");
     var install = RequiredSingleEntry(entries, "bin/standalone/suite.install.ps1");
     var start = RequiredSingleEntry(entries, "bin/standalone/suite.start.ps1");
     var stop = RequiredSingleEntry(entries, "bin/standalone/suite.stop.ps1");
+    var uninstall = RequiredSingleEntry(entries, "bin/standalone/suite.uninstall.ps1");
     var upgrade = RequiredSingleEntry(entries, "bin/standalone/package.upgrade.ps1");
     var task = RequiredSingleEntry(entries, "bin/standalone/schedule/win-create-task-job.bat");
     var hasBackend = entries.Any(entry => entry.EndsWith("/software/package.zip", StringComparison.OrdinalIgnoreCase));
@@ -66,8 +76,30 @@ public static class LegacyPackageInspector
       return new SqlPhaseInspection(phase, scripts);
     }).ToList();
 
+    var configEntry = archive.Entries.Single(entry =>
+        string.Equals(Normalize(entry.FullName), configuration, StringComparison.OrdinalIgnoreCase));
+    var configurationValues = ReadIni(configEntry);
+    var configurationSha256 = HashEntry(configEntry);
+    var requiredConfigurationKeys = new[]
+    {
+      "MINIO_HOST", "MINIO_PORT", "MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD", "MINIO_CONSOLE_PORT", "MINIO_STORAGE",
+      "REDIS_HOST", "REDIS_PORT", "REDIS_PASSWORD", "POSTGRESQL_HOST", "POSTGRESQL_PORT", "POSTGRESQL_USER",
+      "POSTGRESQL_PASS", "POSTGRESQL_DATABASE_TENANT", "POSTGRESQL_DATABASE_OHR", "OHR_DATA_DIR",
+      "OHR_HOST_ADDRESS", "OHR_SERVICE_PORT", "PRO_FILE"
+    };
+    var missingConfigurationKeys = requiredConfigurationKeys.Where(key => !configurationValues.ContainsKey(key)).ToList();
+    if (missingConfigurationKeys.Count > 0)
+      throw new LegacyPackageInspectionException($"config.ini に必須キーがありません: {string.Join(", ", missingConfigurationKeys)}");
+    var safeParameters = configurationValues
+        .Where(item => !IsSecretKey(item.Key))
+        .ToDictionary(item => item.Key, item => item.Value, StringComparer.OrdinalIgnoreCase);
+    var standaloneRootEntry = install[..^"bin/standalone/suite.install.ps1".Length].TrimEnd('/');
+    var serviceNames = DetectServiceNames(archive);
+
     return new LegacyInitialInspection(
-        Normalize(Path.GetRelativePath(root, archivePath)), install, start, stop, upgrade, task,
+        Normalize(Path.GetRelativePath(root, archivePath)), standaloneRootEntry, configuration, configurationSha256,
+        configurationValues.Keys.Order(StringComparer.OrdinalIgnoreCase).ToList(), safeParameters, serviceNames,
+        install, start, stop, uninstall, upgrade, task,
         hasBackend, hasWeb, phases,
         FindSqlUnder(root, "1.tenant", "tenant"),
         FindSqlUnder(root, "2.ohr", "ohr"));
@@ -137,6 +169,52 @@ public static class LegacyPackageInspector
       Normalize(path).Split('/', StringSplitOptions.RemoveEmptyEntries);
 
   private static string Normalize(string path) => path.Replace('\\', '/').Trim('/');
+
+  private static Dictionary<string, string> ReadIni(ZipArchiveEntry entry)
+  {
+    using var stream = entry.Open();
+    using var reader = new StreamReader(stream);
+    var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    while (reader.ReadLine() is { } line)
+    {
+      var trimmed = line.Trim();
+      if (trimmed.Length == 0 || trimmed.StartsWith(';') || trimmed.StartsWith('#') || trimmed.StartsWith('[')) continue;
+      var separator = trimmed.IndexOf('=');
+      if (separator <= 0) continue;
+      result[trimmed[..separator].Trim()] = trimmed[(separator + 1)..].Trim();
+    }
+    return result;
+  }
+
+  private static bool IsSecretKey(string key) =>
+      key.Contains("PASS", StringComparison.OrdinalIgnoreCase)
+      || key.Contains("SECRET", StringComparison.OrdinalIgnoreCase)
+      || key.Contains("TOKEN", StringComparison.OrdinalIgnoreCase);
+
+  private static string HashEntry(ZipArchiveEntry entry)
+  {
+    using var content = entry.Open();
+    return Convert.ToHexString(SHA256.HashData(content));
+  }
+
+  private static IReadOnlyList<string> DetectServiceNames(ZipArchive archive)
+  {
+    var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+      "ohr-mid-minio", "ohr-mid-redis", "ohr-nginx"
+    };
+    var package = archive.Entries.Single(entry =>
+        Normalize(entry.FullName).EndsWith("software/package.zip", StringComparison.OrdinalIgnoreCase));
+    using var packageStream = package.Open();
+    using var packageArchive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: false);
+    foreach (var jar in packageArchive.Entries.Where(entry => entry.Name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)))
+    {
+      var name = Path.GetFileNameWithoutExtension(jar.Name);
+      if (name.StartsWith("ohr-", StringComparison.OrdinalIgnoreCase)) name = name[4..];
+      result.Add($"ohr-{name.ToLowerInvariant()}");
+    }
+    return result.Order(StringComparer.OrdinalIgnoreCase).ToList();
+  }
 
   private sealed class NaturalPathComparer : IComparer<string>
   {

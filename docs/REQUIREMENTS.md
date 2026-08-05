@@ -1,7 +1,7 @@
 # 庶務事務システムインストーラー 要求仕様
 
-文書バージョン: 1.2.0
-更新日: 2026-08-04
+文書バージョン: 1.3.0
+更新日: 2026-08-05
 
 ## 目的
 
@@ -51,6 +51,22 @@
 3. データ連携は Sequence、Function、Table、Extension、FDW、Schema、ForeignTable、依存 Function 再実行、View、Procedure、初期同期の順序を Manifest で固定します。
 4. 業務初期設定は権限、IdP または OAuth2、メール、給与明細、源泉徴収、発令、同期タスク、Workflow JSON、申請区分、参照と取込、現況確認を扱います。
 5. Public 人事給与側の業務データ生成は外部前提条件として検証します。
+
+### ONPREMISE サービス導入
+
+全新規環境では `環境構築手順書_ONPREMISE.xlsx` の「４．OHRサービスをインストール手順」を制包時の一次資料とし、対象サーバーでは Excel を読み取りません。署名済み初期導入パッケージは次の処理を順序付きステップとして保持します。
+
+1. `OneHrStandalone.zip` を指定インストール先へ展開します。
+2. `bin\kernel\config.ini` のファイルハッシュと必須 19 キーを確認します。値は UI、Manifest、状態 DB、ログへ転記しません。
+3. Windows PowerShell を当該子プロセスだけ `ExecutionPolicy Bypass` で実行します。サーバーの機械単位実行ポリシーは変更しません。
+4. `suite.install.ps1` を実行し、導入対象サービスを確認します。
+5. 証明書を事前配置確認またはパッケージ内ファイル配置のどちらかで処理します。
+6. Tenant データベースの復元可能な基線を作成してから `suite.start.ps1` を実行します。
+7. パッケージ内のオフライン MinIO client で `public` ユーザーの policy と承認済み bucket を設定します。
+8. `i18n_svc_message.sql`、`i18n_web_message.sql`、`url_info.sql`、`ohr_help.sql` を固定順序で一つのトランザクションとして実行し、公開 URL、職員番号長、講義機能、アプリケーションホスト、CPU、メモリをパラメーター化して更新します。
+9. `OhrStandaloneAutoStart` を既定名とする Windows 起動タスクを作成し、最後に HTTP 動作確認を実行します。
+
+インストール先、証明書モード、MinIO client、ユーザー、policy、bucket、Tenant 公開 URL、職員番号長、機能フラグ、ホスト名、CPU、メモリ、起動タスク名、ヘルスチェック URL と期待ステータスは `initial-install-parameters.json` から Manifest ステップへ投影します。秘密値は既存 `config.ini` にのみ残します。
 
 ## 月次パッチ
 

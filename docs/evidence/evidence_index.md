@@ -18,3 +18,12 @@
 | 受信パッケージ隔離 | `PackageInboxService` と 22 件の Infrastructure test | 高 | ローカル Release testhost は端末ポリシーで拒否、Debug と CI で検証 |
 | 顧客向け UI 増分の Release CI | GitHub Actions `30910515194` | 高 | 未署名検証 Artifact、正式署名前 |
 | 正式表示名称と配布契約 | `ProductIdentity`、WPF UI Automation、README、要求仕様、`customer-wizard-selection-shomujimu-100.png` | 高 | 旧ファイル名と旧パッケージ拡張子は非対応 |
+| ONPREMISE 九項目 | `環境構築手順書_ONPREMISE.xlsx` の「４．OHRサービスをインストール手順」と参照 MinIO 画像 | 高 | 原本と抽出画像は顧客情報を含むためリポジトリ外 |
+| 初期導入パラメーター契約 | `InitialInstallationParameters`、validator、`docs/examples/initial-install-parameters.example.json` | 高 | bucket は承認済み制包入力が必要 |
+| Excel 非依存のステップ生成 | `LegacyPackageInspector`、`InitialInstallationPackageAdapter`、adapter tests | 高 | 実顧客出荷物は CI 対象外 |
+| suite 機械状態の補償 | `invoke-suite.ps1` asset、PowerShell parser test | 中 | 実サービスと登録値の復元は隔離 VM 未検証 |
+| MinIO 差分補償 | `configure-minio.ps1` asset、MinIO 公式 attach 構文 | 中 | 実 MinIO に対する apply と rollback は未検証 |
+| Tenant DB 基線制限 | `PostgreSqlStepHandler`、PostgreSQL `CREATE DATABASE` と catalog 公式仕様 | 高 | 実 PostgreSQL の権限と接続競合は隔離 VM 未検証 |
+| 合成初期導入制包 | `import-initial`、`verify`、`inspect` の 2026-08-05 実行結果 | 高 | インストール実行は行わず、制包と検査だけを実施 |
+| 初期導入秘密値隔離 | 合成三秘密値走査、Manifest と evidence 0 件、入れ子 `config.ini` 1 ファイル | 高 | 合成値だけで検証、顧客値は使用していない |
+| 初期導入 WPF 実行接続 | `MainWindow.ExecuteInitialInstallationAsync`、実行イベントから検証件数表示、ONPREMISE progress と success screenshot | 中 | screenshot は Debug fixture、VM 実行は未検証 |

@@ -4,7 +4,7 @@
 
 GitHub Actions は `windows-2022` で locked restore、Release build、40 件以上のテスト、NuGet 脆弱性検査、ShomuJimuPack command 検査、二つの single-file publish、SHA-256、起動 smoke test を実行します。
 
-CI の package builder テストは実顧客情報を含まない合成 payload と一時テスト証明書を使います。テスト証明書の秘密鍵はテストプロセス内でだけ生成し、Artifact に保存しません。
+CI の package builder テストは実顧客情報を含まない合成 payload、合成 `config.ini`、四つの Tenant SQL、一時テスト証明書を使います。パラメーター検証、ONPREMISE ステップ順、PowerShell parser、秘密値非投影、署名、改ざん拒否を確認します。テスト証明書の秘密鍵はテストプロセス内でだけ生成し、Artifact に保存しません。
 
 ## 正式署名
 
@@ -20,7 +20,7 @@ CI の package builder テストは実顧客情報を含まない合成 payload 
 
 ## 正式受入
 
-Windows Server 2022 Desktop Experience x64 VM で 100、150、200 パーセント DPI、初期導入、二か月連続パッチ、強制失敗、完全ロールバック、旧環境移行、再起動継続を検証します。結果、スクリーンショット、イベントログ、ハッシュを release receipt に添付します。
+Windows Server 2022 Desktop Experience x64 VM で 100、150、200 パーセント DPI、ONPREMISE 九項目を含む初期導入、二か月連続パッチ、強制失敗、完全ロールバック、旧環境移行、再起動継続を検証します。初期導入では suite service、MinIO policy と bucket、四つの Tenant SQL、顧客パラメーター、起動タスク、HTTP、実テスト件数表示、ログの秘密値マスクを確認します。結果、スクリーンショット、イベントログ、ハッシュを release receipt に添付します。
 
 ## ロールバック
 

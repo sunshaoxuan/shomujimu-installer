@@ -74,7 +74,26 @@ public sealed class ExecutionEngineTests
     Assert.Empty(handler.Executed);
   }
 
-  private sealed class RecordingHandler(Guid failStep, bool failRollback = false, bool idempotencySatisfied = false) : IExecutionStepHandler
+  [Fact]
+  public async Task FailedSuccessProbe_RollsBackTheCurrentMutatedStep()
+  {
+    var step = ManifestFactory.MutableStep();
+    var handler = new RecordingHandler(Guid.Empty, failSuccessProbe: true);
+    var engine = new ExecutionEngine([handler], new InMemoryExecutionJournal(), new ManifestValidator());
+    var context = new StepExecutionContext(Guid.NewGuid(), "package", "work", new Dictionary<string, string>());
+
+    var result = await engine.ExecuteAsync(
+        ManifestFactory.Patch("2026.06.26.0", "2026.07.26.0", steps: [step]), context);
+
+    Assert.Equal(ExecutionStatus.RolledBack, result.Status);
+    Assert.Equal([step.StepId], handler.RolledBack);
+  }
+
+  private sealed class RecordingHandler(
+      Guid failStep,
+      bool failRollback = false,
+      bool idempotencySatisfied = false,
+      bool failSuccessProbe = false) : IExecutionStepHandler
   {
     public List<Guid> Executed { get; } = [];
     public List<Guid> RolledBack { get; } = [];
@@ -85,8 +104,9 @@ public sealed class ExecutionEngineTests
     {
       if (step.Name.EndsWith("IDEMPOTENCY_PROBE", StringComparison.Ordinal))
         return Task.FromResult(idempotencySatisfied ? StepExecutionResult.Success("already applied") : StepExecutionResult.Failure("not applied"));
-      if (step.Name.EndsWith("SUCCESS_PROBE", StringComparison.Ordinal) || step.Name.EndsWith("ROLLBACK_PROBE", StringComparison.Ordinal))
-        return Task.FromResult(StepExecutionResult.Success("verified"));
+      if (step.Name.EndsWith("SUCCESS_PROBE", StringComparison.Ordinal))
+        return Task.FromResult(failSuccessProbe ? StepExecutionResult.Failure("success probe injected") : StepExecutionResult.Success("verified"));
+      if (step.Name.EndsWith("ROLLBACK_PROBE", StringComparison.Ordinal)) return Task.FromResult(StepExecutionResult.Success("verified"));
       if (step.StepId == failStep) return Task.FromResult(StepExecutionResult.Failure("injected"));
       Executed.Add(step.StepId);
       return Task.FromResult(StepExecutionResult.Success("ok"));

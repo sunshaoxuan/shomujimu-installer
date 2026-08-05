@@ -19,6 +19,22 @@
 
 以前の拡張子で作成されたパッケージは受け付けません。`庶務事務パッケージツール.exe` で `.sjpkg` として再生成し、承認済み証明書で再署名します。
 
+## 初期導入パッケージの作成
+
+発行担当者は顧客出荷物を隔離された制包機へ配置し、`docs/examples/initial-install-parameters.example.json` をコピーして承認済み値へ置き換えます。`buckets` は現場で作成する bucket を必ず明示します。秘密値は既存出荷物の `config.ini` に保持し、パラメーター JSON へ転記しません。
+
+```powershell
+庶務事務パッケージツール.exe import-initial `
+  --source <出荷物ルート> `
+  --manifest <初期導入Manifestテンプレート> `
+  --install-parameters <initial-install-parameters.json> `
+  --output <顧客初期導入.sjpkg> `
+  --certificate <正式制包証明書.pfx> `
+  --password-env <PFXパスワード環境変数名>
+```
+
+作成後は `verify` で承認済み公開証明書に対する署名と全ファイルハッシュを確認し、`inspect` で手順順序、対象 UUID、版、パラメーターを確認します。Manifest、evidence、`payload\install` に `PASS`、`PASSWORD`、`SECRET`、`TOKEN` の実値がないことを確認します。対象サーバーは Excel を必要としません。
+
 ## 障害
 
 失敗画面で「環境は元の状態に復元されました」と表示された場合、診断レポートとログを保守担当へ渡します。`RecoveryRequired` が表示された場合は環境を使用せず、診断パッケージとイベントログを保守担当へ渡します。復旧完了まで次のパッケージを実行しません。

@@ -27,7 +27,8 @@ public enum StepType
   ConfigureMinio,
   HttpCheck,
   DatabaseObjectCheck,
-  BusinessCheckpoint
+  BusinessCheckpoint,
+  ConfigurationCheck
 }
 
 public sealed record PackageManifest

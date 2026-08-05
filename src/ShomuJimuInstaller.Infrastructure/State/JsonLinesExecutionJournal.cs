@@ -48,3 +48,19 @@ public sealed class CompositeExecutionJournal(params IExecutionJournal[] journal
   public Task CompleteAsync(Guid executionId, ExecutionStatus status, string message, CancellationToken cancellationToken) =>
       Task.WhenAll(journals.Select(journal => journal.CompleteAsync(executionId, status, message, cancellationToken)));
 }
+
+public sealed class RedactingExecutionJournal(IExecutionJournal inner, SecretRedactor redactor) : IExecutionJournal
+{
+  public Task BeginAsync(Guid executionId, PackageManifest manifest, CancellationToken cancellationToken) =>
+      inner.BeginAsync(executionId, manifest, cancellationToken);
+
+  public Task AppendAsync(ExecutionEvent executionEvent, CancellationToken cancellationToken) =>
+      inner.AppendAsync(executionEvent with
+      {
+        Message = redactor.Redact(executionEvent.Message),
+        Data = executionEvent.Data?.ToDictionary(item => item.Key, item => redactor.Redact(item.Value))
+      }, cancellationToken);
+
+  public Task CompleteAsync(Guid executionId, ExecutionStatus status, string message, CancellationToken cancellationToken) =>
+      inner.CompleteAsync(executionId, status, redactor.Redact(message), cancellationToken);
+}

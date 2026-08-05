@@ -9,7 +9,8 @@ public sealed partial class ManifestValidator
   [
       StepType.HttpCheck,
         StepType.DatabaseObjectCheck,
-        StepType.BusinessCheckpoint
+        StepType.BusinessCheckpoint,
+        StepType.ConfigurationCheck
   ];
 
   [GeneratedRegex("^[0-9a-fA-F]{64}$")]

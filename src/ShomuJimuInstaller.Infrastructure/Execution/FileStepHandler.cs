@@ -52,10 +52,23 @@ public sealed class FileStepHandler : IExecutionStepHandler
     Directory.CreateDirectory(destination);
     using var archive = ZipFile.OpenRead(source);
     var root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
+    var stripRoot = arguments.TryGetValue("stripRootDirectory", out var stripRootValue)
+        ? ArgumentResolver.Resolve(stripRootValue, context.Variables).Replace('\\', '/').Trim('/')
+        : null;
     foreach (var entry in archive.Entries)
     {
       cancellationToken.ThrowIfCancellationRequested();
-      var target = Path.GetFullPath(Path.Combine(destination, entry.FullName));
+      var relativeEntry = entry.FullName.Replace('\\', '/').TrimStart('/');
+      if (!string.IsNullOrEmpty(stripRoot))
+      {
+        if (string.Equals(relativeEntry.TrimEnd('/'), stripRoot, StringComparison.OrdinalIgnoreCase)) continue;
+        var prefix = stripRoot + "/";
+        if (!relativeEntry.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+          return StepExecutionResult.Failure($"stripRootDirectory 外の entry です: {entry.FullName}");
+        relativeEntry = relativeEntry[prefix.Length..];
+      }
+      if (relativeEntry.Length == 0) continue;
+      var target = Path.GetFullPath(Path.Combine(destination, relativeEntry));
       if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
         return StepExecutionResult.Failure($"アーカイブ entry が展開先を逸脱します: {entry.FullName}");
       if (string.IsNullOrEmpty(entry.Name))

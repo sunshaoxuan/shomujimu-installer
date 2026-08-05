@@ -21,3 +21,12 @@
 19. Windows UI Automation による「庶務事務システムインストーラー」のウィンドウタイトル、Automation 名、ヘッダー、フッター確認
 20. `git grep`、`rg`、追跡ファイル名走査による旧略称 0 件の確認
 21. `dotnet publish` による日本語 EXE 二ファイルの single-file 発行と smoke test
+22. ONPREMISE 対象シートと MinIO 参照画像の読み取り専用抽出
+23. `dotnet build ShomuJimuInstaller.slnx -c Release --no-restore`
+24. `dotnet test ShomuJimuInstaller.slnx -c Release --no-build --logger "trx;LogFileName=initial-install.trx"`
+25. `InitialInstallationAssetTests` と `InitialInstallationPackageAdapterTests` の focused test
+26. 合成 `OneHrStandalone.zip`、四つの Tenant SQL、偽 MinIO client、一時自己署名証明書の作成
+27. `庶務事務パッケージツール import-initial`、`verify`、`inspect`
+28. 合成 `.sjpkg` の展開、手順順序、Manifest file 数、秘密値配置の `rg --no-ignore` 検査
+29. MinIO `mc admin policy attach` と `mc admin user info` の現行公式仕様確認
+30. PostgreSQL `CREATE DATABASE`、`pg_database`、`pg_db_role_setting` の現行公式仕様確認

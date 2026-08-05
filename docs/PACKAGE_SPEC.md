@@ -1,4 +1,4 @@
-# `.sjpkg` パッケージ仕様 1.1
+# `.sjpkg` パッケージ仕様 1.2
 
 ## コンテナー
 
@@ -49,6 +49,28 @@
 
 ## 旧資材の取込
 
-`import-initial` は `OneHrStandalone.zip` 内の install、start、stop、upgrade、起動タスク、backend、web を検査します。データ連携 SQL は Sequence、Function、Table、Extension、FDW、Schema、ForeignTable、Function 再実行、View、Procedure、初期同期の順序でインベントリ化します。
+`import-initial` は `--install-parameters <initial-install-parameters.json>` を必須とします。`OneHrStandalone.zip` 内の `config.ini`、install、start、stop、uninstall、upgrade、起動タスク、backend、web を検査します。`config.ini` は必須 19 キーと SHA-256 だけを Manifest へ投影し、パスワード、secret、token の値を evidence と Manifest から除外します。対象サーバーの必須キー確認時に秘密値をメモリ上のマスク対象へ登録し、以降の出力にキー名がなくても同一値を遮蔽します。データ連携 SQL は Sequence、Function、Table、Extension、FDW、Schema、ForeignTable、Function 再実行、View、Procedure、初期同期の順序でインベントリ化します。
+
+`initial-install-parameters.json` の Schema は `docs/examples/initial-install-parameters.example.json` を基準とします。対象サーバーが参照する値はインストール先、証明書、MinIO、Tenant、リソース配分、起動タスク、HTTP 動作確認です。MinIO client は `clientSourcePath` で payload 内ファイルを指定します。`buckets` は手順書から一意に確定できないため、制包担当者が承認値を明示します。
+
+初期導入アダプターは ONPREMISE サービス導入を次の依存順で生成します。
+
+1. インストール先不在確認
+2. 単一ルート ZIP の展開
+3. `config.ini` 必須キー確認
+4. suite install
+5. 条件付き証明書配置
+6. Tenant データベース基線作成
+7. suite start
+8. MinIO policy と bucket
+9. Windows 起動タスク
+10. 四つの Tenant SQL と顧客パラメーター
+11. HTTP 動作確認
+
+証明書が事前配置済み、MinIO または起動タスクが無効の場合は該当変更ステップを生成しません。依存関係は残るステップ同士で再接続します。
+
+Tenant データベース基線は PostgreSQL テンプレートクローンを使用します。現接続ユーザーが所有者、接続許可あり、接続上限なし、template 指定なし、database ACL なし、database role setting なしの環境だけを許可します。条件外は変更前確認で停止します。クローン前に対象 DB 接続を終了し、失敗時はアプリケーションサービス停止後に基線から復元します。この制限は `CREATE DATABASE ... TEMPLATE` が database level ACL と設定を複製しないことへの安全条件です。
+
+suite の補償は uninstall 後に対象サービス不在、`MaxUserPort`、`TcpTimedWaitDelay`、動的 TCP port range を検証します。起動タスクは既存 XML を保存し、復元後の XML を比較します。MinIO は既存 policy と bucket を実行専用 state に保存し、本実行で追加したものだけを補償します。
 
 `import-patch` は SQL、`package.zip`、`web.zip` を検査します。SQL は ForeignTable、Function、Procedure、その他の順序で並べ、backend または web の片側のみのパッチを許可します。検査結果は秘密値を含まない `evidence/legacy-inspection.json` に保存します。

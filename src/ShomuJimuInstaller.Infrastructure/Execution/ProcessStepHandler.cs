@@ -12,14 +12,12 @@ public sealed class ProcessStepHandler(SecretRedactor redactor) : IExecutionStep
   [
       StepType.RunPowerShell,
         StepType.RunProcess,
-        StepType.RunPostgreSql,
         StepType.RunOracleSql,
         StepType.ManageWindowsService,
         StepType.ManageScheduledTask,
         StepType.ConfigureFirewall,
         StepType.InstallCertificate,
-        StepType.ConfigureMinio,
-        StepType.DatabaseObjectCheck
+        StepType.ConfigureMinio
   ];
 
   public bool CanHandle(StepType type) => Supported.Contains(type);
@@ -44,7 +42,7 @@ public sealed class ProcessStepHandler(SecretRedactor redactor) : IExecutionStep
     {
       FileName = fileName,
       WorkingDirectory = arguments.TryGetValue("workingDirectory", out var working)
-            ? ArgumentResolver.Resolve(working, context.Variables)
+            ? ResolveWorkingDirectory(working, context)
             : context.PackageRoot,
       UseShellExecute = false,
       RedirectStandardOutput = true,
@@ -90,7 +88,12 @@ public sealed class ProcessStepHandler(SecretRedactor redactor) : IExecutionStep
     var suppliedArguments = ParseArguments(arguments);
     if (type == StepType.RunPowerShell)
     {
-      var script = ArgumentResolver.ResolvePackagePath(context.PackageRoot, ArgumentResolver.Required(arguments, "script"));
+      var scriptValue = ArgumentResolver.Resolve(ArgumentResolver.Required(arguments, "script"), context.Variables);
+      var script = arguments.TryGetValue("scriptScope", out var scope) && scope == "absolute"
+          ? Path.GetFullPath(scriptValue)
+          : ArgumentResolver.ResolvePackagePath(context.PackageRoot, scriptValue);
+      if (scope == "absolute" && !Path.IsPathRooted(scriptValue))
+        throw new InvalidOperationException("absolute script は絶対パスである必要があります。");
       var powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
           "WindowsPowerShell", "v1.0", "powershell.exe");
       return (powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, .. suppliedArguments]);
@@ -107,6 +110,14 @@ public sealed class ProcessStepHandler(SecretRedactor redactor) : IExecutionStep
   {
     if (!arguments.TryGetValue("arguments", out var json)) return [];
     return JsonSerializer.Deserialize<List<string>>(json) ?? [];
+  }
+
+  private static string ResolveWorkingDirectory(string value, StepExecutionContext context)
+  {
+    var resolved = ArgumentResolver.Resolve(value, context.Variables);
+    return Path.IsPathRooted(resolved)
+        ? Path.GetFullPath(resolved)
+        : ArgumentResolver.ResolvePackagePath(context.PackageRoot, resolved);
   }
 
   private static string Truncate(string value) => value.Length <= 8_192 ? value : value[..8_192] + "…";

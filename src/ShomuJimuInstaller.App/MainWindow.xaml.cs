@@ -1,14 +1,21 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
 using System.Security.Principal;
 using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
+using ShomuJimuInstaller.Core.Execution;
+using ShomuJimuInstaller.Core.Models;
+using ShomuJimuInstaller.Core.Planning;
 using ShomuJimuInstaller.Core.Presentation;
 using ShomuJimuInstaller.Core.Validation;
+using ShomuJimuInstaller.Infrastructure.Execution;
 using ShomuJimuInstaller.Infrastructure.Logging;
 using ShomuJimuInstaller.Infrastructure.Packages;
 using ShomuJimuInstaller.Infrastructure.Security;
+using ShomuJimuInstaller.Infrastructure.State;
+using ShomuJimuInstaller.Infrastructure.Workspace;
 
 namespace ShomuJimuInstaller.App;
 
@@ -22,8 +29,11 @@ public partial class MainWindow : Window
   private string _incomingDirectory = string.Empty;
   private string _trustRootDirectory = string.Empty;
   private PackageInboxService? _inboxService;
+  private PackageArchive? _packageArchive;
   private PackageInboxScanResult? _lastScan;
   private CustomerInstallationFlow _flow = new();
+  private readonly HashSet<Guid> _verifiedExecutionSteps = [];
+  private int _verificationTotal;
   private CustomerPackagePresentation _packagePresentation =
       CustomerInstallationFlow.DescribePackages([]);
 
@@ -39,11 +49,12 @@ public partial class MainWindow : Window
     _dataRoot = string.IsNullOrWhiteSpace(configuredRoot) ? AppContext.BaseDirectory : Path.GetFullPath(configuredRoot);
     _incomingDirectory = Path.Combine(_dataRoot, "packages", "incoming");
     _trustRootDirectory = Path.Combine(AppContext.BaseDirectory, "trust", "roots");
+    _packageArchive = new PackageArchive(new CmsSignatureService(), new ManifestValidator());
     _inboxService = new PackageInboxService(
         _incomingDirectory,
         Path.Combine(_dataRoot, "packages", "archive"),
         Path.Combine(_dataRoot, "packages", "quarantine"),
-        new PackageArchive(new CmsSignatureService(), new ManifestValidator()),
+        _packageArchive,
         _redactor);
     Directory.CreateDirectory(_incomingDirectory);
     RefreshStages();
@@ -204,7 +215,30 @@ public partial class MainWindow : Window
     CompleteStage("server", "サーバーを確認しました", 28);
 
     var reviewMode = GetUiReviewMode();
-    if (!string.Equals(reviewMode, "success", StringComparison.OrdinalIgnoreCase))
+    if (string.Equals(reviewMode, "success", StringComparison.OrdinalIgnoreCase))
+    {
+      WriteEvent("UI_REVIEW_FIXTURE_STARTED", "success", "画面検証用の実行を開始しました。");
+      await RunStageAsync("backup", "バックアップしています", "復元用バックアップを確認しました。", 40);
+      await RunStageAsync("install", "システムを更新しています", "ファイルとデータベースの更新が完了しました。", 68);
+      await RunStageAsync("services", "サービスを起動しています", "庶務事務サービスが起動しました。", 78);
+      await RunStageAsync("tests", "動作確認テストを実行しています", "データベース、サービス、ログイン画面の 3 件が成功しました。", 94);
+      await RunStageAsync("complete", "最終確認をしています", "バージョンとシステム状態を確認しました。", 100);
+      _verificationTotal = 3;
+      _verifiedExecutionSteps.Clear();
+      _verifiedExecutionSteps.UnionWith([Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()]);
+      _flow.Complete("インストールが完了しました。");
+      ShowResult(true, false, "インストールが完了しました", "庶務事務を利用できる状態です。");
+      WriteEvent("UI_REVIEW_FIXTURE_COMPLETED", "success", "画面検証用の実行が完了しました。");
+      return;
+    }
+
+    var verified = _lastScan!.VerifiedPackages;
+    if (verified.Count == 1 && verified[0].Manifest.PackageKind == PackageKind.Initial)
+    {
+      await ExecuteInitialInstallationAsync(verified[0]);
+      return;
+    }
+
     {
       BeginStage("backup", "実行構成を確認しています", "インストール前の最終準備を確認します。", 32);
       await Task.Delay(200);
@@ -214,16 +248,127 @@ public partial class MainWindow : Window
       ShowResult(false, true, "インストールを開始できませんでした", "環境への変更はありません。ログを保守担当へ渡してください。");
       return;
     }
+  }
 
-    WriteEvent("UI_REVIEW_FIXTURE_STARTED", "success", "画面検証用の実行を開始しました。");
-    await RunStageAsync("backup", "バックアップしています", "復元用バックアップを確認しました。", 40);
-    await RunStageAsync("install", "システムを更新しています", "ファイルとデータベースの更新が完了しました。", 68);
-    await RunStageAsync("services", "サービスを起動しています", "庶務事務サービスが起動しました。", 78);
-    await RunStageAsync("tests", "動作確認テストを実行しています", "データベース、サービス、ログイン画面の 3 件が成功しました。", 94);
-    await RunStageAsync("complete", "最終確認をしています", "バージョンとシステム状態を確認しました。", 100);
-    _flow.Complete("インストールが完了しました。");
-    ShowResult(true, false, "インストールが完了しました", "庶務事務を利用できる状態です。");
-    WriteEvent("UI_REVIEW_FIXTURE_COMPLETED", "success", "画面検証用の実行が完了しました。");
+  private async Task ExecuteInitialInstallationAsync(VerifiedPackage package)
+  {
+    if (_packageArchive is null || _inboxService is null) throw new InvalidOperationException("パッケージサービスが初期化されていません。");
+    var executionId = Guid.NewGuid();
+    var paths = InstallerWorkspace.Create(_dataRoot);
+    var executionWorkRoot = Path.Combine(paths.Work, executionId.ToString("N"));
+    var packageRoot = Path.Combine(executionWorkRoot, "package");
+    var retainWork = false;
+    _verifiedExecutionSteps.Clear();
+    _verificationTotal = ExecutionVerificationPlan.Count(package.Manifest.Steps);
+    BeginStage("backup", "復元準備を開始しています", "ファイルとデータベースの基線を保存します。", 32);
+    try
+    {
+      await _packageArchive.ExtractVerifiedAsync(package, packageRoot);
+      var stateStore = new InstallerStateStore(Path.Combine(paths.State, "installer.db"));
+      await stateStore.InitializeAsync();
+      var existing = await stateStore.GetEnvironmentAsync(package.Manifest.EnvironmentId);
+      if (existing?.RecoveryRequired == true) throw new InvalidOperationException("復旧確認が必要な環境です。保守担当へ連絡してください。");
+      if (existing is not null && existing.InstalledPackageIds.Count > 0)
+        throw new InvalidOperationException("初期導入済みの環境です。更新パッケージを使用してください。");
+      if (existing is null)
+        await stateStore.UpsertEnvironmentAsync(new InstalledEnvironment(
+            package.Manifest.CustomerId,
+            package.Manifest.EnvironmentId,
+            package.Manifest.ProductId,
+            "0.0.0",
+            "0001.01.01.0",
+            new HashSet<Guid>(),
+            false));
+      using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+      var journal = new CompositeExecutionJournal(
+          new RedactingExecutionJournal(stateStore, _redactor),
+          new JsonLinesExecutionJournal(paths.Logs, _redactor),
+          new UiExecutionJournal(this, package.Manifest));
+      var engine = new ExecutionEngine(
+          [new FileStepHandler(), new ProcessStepHandler(_redactor), new PostgreSqlStepHandler(), new CheckStepHandler(httpClient, _redactor)],
+          journal,
+          new ManifestValidator());
+      var context = new StepExecutionContext(
+          executionId,
+          packageRoot,
+          executionWorkRoot,
+          new Dictionary<string, string>
+          {
+            ["executionId"] = executionId.ToString("D"),
+            ["executionIdN"] = executionId.ToString("N"),
+            ["workRoot"] = executionWorkRoot
+          });
+      var result = await engine.ExecuteAsync(package.Manifest, context);
+      if (result.Status == ExecutionStatus.Succeeded)
+      {
+        await stateStore.UpsertEnvironmentAsync(new InstalledEnvironment(
+            package.Manifest.CustomerId,
+            package.Manifest.EnvironmentId,
+            package.Manifest.ProductId,
+            package.Manifest.ProductVersion,
+            package.Manifest.ReleaseSequence,
+            new HashSet<Guid> { package.Manifest.PackageId },
+            false));
+        _inboxService.Archive(package);
+        foreach (var stage in CustomerInstallationFlow.DefaultStages.Where(stage => stage.Code is "backup" or "install" or "services" or "tests" or "complete"))
+          _flow.CompleteStage(stage.Code);
+        SetProgress(100);
+        _flow.Complete("インストールが完了しました。");
+        ShowResult(true, false, "インストールが完了しました", "庶務事務を利用できる状態です。");
+      }
+      else
+      {
+        var restored = result.Status == ExecutionStatus.RolledBack;
+        retainWork = result.Status == ExecutionStatus.RecoveryRequired;
+        _flow.Fail("install", result.Message, restored);
+        ShowResult(false, restored,
+            restored ? "インストールを完了できませんでした" : "環境の復旧に確認が必要です",
+            restored ? "変更を自動復元しました。ログを保守担当へ渡してください。" : "庶務事務を使用せず、保守担当へ連絡してください。");
+      }
+    }
+    catch (Exception exception)
+    {
+      var message = _redactor.Redact(exception.Message);
+      _flow.Fail("backup", message, restored: true);
+      WriteEvent("INITIAL_EXECUTION_PREPARE_FAILED", exception.GetType().Name, "インストール開始前の準備に失敗しました。");
+      ShowResult(false, true, "インストールを開始できませんでした", "環境への変更はありません。ログを保守担当へ渡してください。");
+    }
+    finally
+    {
+      if (!retainWork && Directory.Exists(executionWorkRoot))
+      {
+        try { Directory.Delete(executionWorkRoot, recursive: true); }
+        catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+        {
+          WriteEvent("EXECUTION_WORK_CLEANUP_FAILED", cleanup.GetType().Name, "一時作業領域の後処理をログへ記録しました。");
+        }
+      }
+    }
+  }
+
+  private void ApplyExecutionEvent(PackageManifest manifest, ExecutionEvent executionEvent)
+  {
+    var step = executionEvent.StepId is { } stepId ? manifest.Steps.FirstOrDefault(item => item.StepId == stepId) : null;
+    WriteEvent(executionEvent.EventType, step?.Name ?? executionEvent.Message, executionEvent.Message);
+    if (executionEvent.EventType == "STEP_SUCCEEDED" && step is not null && ExecutionVerificationPlan.IsVerificationStep(step))
+      _verifiedExecutionSteps.Add(step.StepId);
+    if (executionEvent.EventType == "ROLLBACK_STARTED")
+    {
+      _flow.BeginRestore("install", "自動復元中");
+      CurrentStageText.Text = "自動復元しています";
+      CurrentStageDescriptionText.Text = step?.Name ?? "変更前の状態へ戻しています。";
+      RefreshStages();
+      return;
+    }
+    if (executionEvent.EventType != "STEP_STARTED" || step is null) return;
+    var index = manifest.Steps.ToList().FindIndex(item => item.StepId == step.StepId);
+    var progress = 34 + (int)Math.Round((index + 1) * 58d / manifest.Steps.Count);
+    var stage = step.Type == StepType.HttpCheck || step.Type == StepType.DatabaseObjectCheck
+        ? "tests"
+        : step.Name.Contains("起動", StringComparison.Ordinal) ? "services"
+        : step.Name.Contains("バックアップ", StringComparison.Ordinal) ? "backup"
+        : "install";
+    BeginStage(stage, step.Name, "自動で処理しています。画面を閉じずにお待ちください。", progress);
   }
 
   private async Task RunStageAsync(string code, string current, string complete, int progress)
@@ -288,7 +433,7 @@ public partial class MainWindow : Window
         : "RecoveryRequired のため、庶務事務を使用せず保守担当へ連絡してください。";
     ResultProductVersionText.Text = _lastScan?.VerifiedPackages.LastOrDefault()?.Manifest.ProductVersion ?? "変更なし";
     ResultReleaseText.Text = _lastScan?.VerifiedPackages.LastOrDefault()?.Manifest.ReleaseSequence ?? "変更なし";
-    ResultTestsText.Text = succeeded ? "3 / 3 成功" : "0 / 0";
+    ResultTestsText.Text = $"{_verifiedExecutionSteps.Count} / {_verificationTotal} 成功";
     ResultEnvironmentText.Text = succeeded ? "正常" : restored ? "変更なし" : "確認が必要";
     ResultEnvironmentText.Foreground = succeeded ? SuccessBrush : restored ? _warningBrush : _failureBrush;
     FooterStatusText.Text = succeeded ? "インストールが完了しました" : "インストール結果を確認してください";
@@ -341,6 +486,9 @@ public partial class MainWindow : Window
       _flow = new CustomerInstallationFlow();
       _flow.Start();
       foreach (var stage in CustomerInstallationFlow.DefaultStages) _flow.CompleteStage(stage.Code);
+      _verificationTotal = 3;
+      _verifiedExecutionSteps.Clear();
+      _verifiedExecutionSteps.UnionWith([Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()]);
       _flow.Complete("インストールが完了しました。");
       ShowResult(true, false, "インストールが完了しました", "庶務事務を利用できる状態です。");
       ResultProductVersionText.Text = "1.5.2";
@@ -461,6 +609,26 @@ public partial class MainWindow : Window
   private static Brush PendingBrush => new SolidColorBrush(Color.FromRgb(183, 188, 198));
   private static Brush TextBrush => (Brush)Application.Current.Resources["TextBrush"];
   private static Brush MutedBrush => (Brush)Application.Current.Resources["MutedBrush"];
+
+  private sealed class UiExecutionJournal(MainWindow owner, PackageManifest manifest) : IExecutionJournal
+  {
+    public Task BeginAsync(Guid executionId, PackageManifest packageManifest, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public async Task AppendAsync(ExecutionEvent executionEvent, CancellationToken cancellationToken)
+    {
+      await owner.Dispatcher.InvokeAsync(() => owner.ApplyExecutionEvent(manifest, executionEvent),
+          System.Windows.Threading.DispatcherPriority.Normal, cancellationToken);
+    }
+
+    public async Task CompleteAsync(Guid executionId, ExecutionStatus status, string message, CancellationToken cancellationToken)
+    {
+      await owner.Dispatcher.InvokeAsync(
+          () => owner.ApplyExecutionEvent(manifest,
+              new ExecutionEvent(executionId, DateTimeOffset.UtcNow, "EXECUTION_COMPLETED", null, message,
+                  new Dictionary<string, string> { ["status"] = status.ToString() })),
+          System.Windows.Threading.DispatcherPriority.Normal, cancellationToken);
+    }
+  }
 
   private sealed record CustomerStageRow(
       string Title,

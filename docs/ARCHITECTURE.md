@@ -19,6 +19,14 @@
 
 実行エンジンは各ステップの開始前と完了後に SQLite と JSONL イベントログを更新します。失敗時は完了済みステップを逆順に補償し、復元検証を行います。
 
+## ONPREMISE 初期導入アダプター
+
+`ShomuJimuPack import-initial` は Excel を対象サーバーへ持ち込みません。制包機で旧出荷物と `initial-install-parameters.json` を読み、`LegacyPackageInspector` がアーカイブ構造、`config.ini`、サービス名、四つの Tenant SQL を検査します。`InitialInstallationPackageAdapter` が安定 UUID を持つ依存ステップへ変換し、三つのオフライン PowerShell asset とパラメーター JSON を payload に追加します。最後に全 payload ハッシュを再計算して CMS 署名します。
+
+対象サーバーでは WPF が署名とハッシュを再検証して安全な作業領域へ展開し、`ExecutionEngine` が File、Process、PostgreSQL、Check の強い型を持つ handler だけを実行します。イベントは SQLite、秘密値マスク済み JSONL、顧客向け七段階画面へ同時に送ります。成功確認に失敗した現在ステップも補償対象へ含めます。
+
+PostgreSQL 基線復元はサービス停止後に実行されるよう、Tenant SQL ステップの補償を基線復元へ委譲します。逆順は Tenant 補償予約、起動タスク復元、MinIO 復元、サービス停止、Tenant DB 復元、suite uninstall、展開先復元です。
+
 ## 顧客向け画面投影
 
 WPF は内部の Manifest 検証、依存グラフ、実行ステップ、プローブ、ロールバックイベントを顧客向けの七段階へ投影します。内部イベントは削減せず JSONL と UI ログへ追記し、画面では現在の段階、全体進捗、動作確認テスト、最終結論を優先表示します。
@@ -32,6 +40,8 @@ WPF は内部の Manifest 検証、依存グラフ、実行ステップ、プロ
 3. 任意プロセスと PowerShell は署名済み payload 内の相対パスだけを許可します。
 4. ログ値はキー名と実値の両方からマスクします。
 5. 状態、バックアップ、アーカイブは Administrators と SYSTEM の ACL を前提とします。
+
+初期導入では `config.ini` 必須キー確認時に秘密キーの値をメモリ上の `SecretRedactor` へ登録します。登録値は保存しません。以降の suite、MinIO、PostgreSQL の標準出力、標準エラー、例外、SQLite event、JSONL、UI event はキー表記がない単独値もマスクします。
 
 ## 全自動ロールバック
 

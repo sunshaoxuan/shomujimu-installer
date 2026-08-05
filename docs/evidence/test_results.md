@@ -26,7 +26,7 @@
 
 1. `ShomuJimuPack help` 起動成功
 2. CMS 署名、未知署名者、改ざん payload のテスト成功
-3. SQLite 状態、JSONL 脱敏、ファイル復元、旧環境発見のテスト成功
+3. SQLite 状態、JSONL 秘密値マスク、ファイル復元、旧環境発見のテスト成功
 4. 全プロジェクトの直接および推移的 NuGet 脆弱性 0 件
 5. `SQLitePCLRaw 2.1.11` の高危険度通知を検出し、修正版 `2.1.12` に固定
 
@@ -127,3 +127,50 @@
     4. `docs/evidence/screenshots/customer-wizard-recovered-shomujimu-100.png`
 15. 以前のパッケージ拡張子を受信対象外とする回帰テスト: 成功
 16. `windows-2022` CI 実行 `30917992412`: commit `73544f4` に対する restore、build、54 tests、脆弱性検査、二つの single-file publish、二つの smoke test、Artifact upload がすべて成功
+
+## 2026-08-05 ONPREMISE 初期導入増分
+
+Release build:
+
+1. Solution build 成功
+2. 警告 0、エラー 0
+3. 固定 SDK 10.0.302、locked package を使用
+
+ローカル test:
+
+1. Core Release 35 件成功、0 件失敗
+2. ONPREMISE、構成確認、PostgreSQL 基線の focused test 10 件成功、0 件失敗
+3. Infrastructure の SQLite 2 件は `SQLitePCLRaw.batteries_v2.dll` が Windows アプリケーション制御 `0x800711C7` で拒否され失敗
+4. PowerShell asset parser と初期導入 adapter の focused test 5 件成功、0 件失敗
+5. suite、起動タスク、MinIO の三つの生成 PowerShell asset は Windows PowerShell parser で構文エラー 0 件
+6. 現在端末で拒否される SQLite 2 件を除外した全 test は Core 35 件、Infrastructure 32 件、合計 67 件成功
+7. NuGet の直接および推移的依存に現在の公式 source で既知脆弱性 0 件
+
+合成制包:
+
+1. `import-initial` 成功
+2. CMS detached signature と全 payload hash の `verify` 成功
+3. `inspect` は package kind `initial`、10 steps、12 files、release `2026.08.05.0`
+4. 手順はインストール先、展開、設定、suite install、DB 基線、suite start、MinIO、起動タスク、Tenant、HTTP の順
+5. 証明書は `preProvisioned` のため配置ステップなし
+6. 合成秘密値は Manifest、evidence、`payload/install` で 0 件
+7. 合成秘密値は入れ子出荷アーカイブの `config.ini` だけで 1 ファイル
+
+未完了:
+
+1. `windows-2022` CI の全テスト
+2. 実初期導入パッケージの実行結果に基づく WPF 進捗、テスト件数、結果 screenshot
+3. Windows Server 2022 隔離 VM の suite、PostgreSQL、MinIO、起動タスク、HTTP
+4. 各故障点の実環境自動ロールバック
+
+WPF Debug UI fixture:
+
+1. 100 パーセント DPI、1266 x 793 の実ウィンドウを確認
+2. 進捗画面に七段階、動作確認の自動テスト表示、バックアップ実行中、36 パーセントを確認
+3. 成功画面に正式名称、製品版、リリース版、`3 / 3 成功`、環境正常を確認
+4. Windows UI Automation tree で結果タイトル、テスト件数、環境状態、主要ボタンを確認
+5. UI log で二回の `APPLICATION_STARTED`、`WINDOW_READY dpi=1.00`、`APPLICATION_EXITED code=0` を確認
+6. 同一時刻の Application Error、.NET Runtime、Windows Error Reporting 関連イベント 0 件
+7. screenshot は `onpremise-initial-progress-100.jpg` と `onpremise-initial-success-100.jpg`
+
+画面は Debug fixture であり、実サーバー処理の成功証拠には使用しません。WPF 変更の表示、Automation、ログ、異常終了の有無を確認する証拠です。
