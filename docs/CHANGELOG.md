@@ -21,3 +21,4 @@
 17. ONPREMISE のサービス導入手順を初期導入パッケージへ変換するパラメーター契約、出荷物検査、署名済みステップ生成、WPF 実行接続を追加しました。単一ルート ZIP 展開、`config.ini` 必須キーとハッシュ、suite install と start、条件付き証明書、Tenant DB 基線、MinIO、起動タスク、四つの Tenant SQL、HTTP 動作確認を実装し、対象サーバーの Excel 依存を除去しました。
 18. 成功プローブ失敗時の現在ステップ補償、サービス停止後の DB 復元、suite 機械状態、起動タスク XML、MinIO 差分の復元確認を追加しました。結果画面は固定件数から実行 Manifest に基づく検証件数表示へ変更しました。
 19. `config.ini` 必須キー確認時に秘密値をメモリ上の共通マスク対象へ登録し、suite、MinIO、PostgreSQL がキー名なしで値だけを出力した場合もログ、UI、状態 DB、診断へ残さない処理を追加しました。
+20. 顧客サーバーの標準対象を Windows Server 2022 と Windows Server 2025 の Desktop Experience x64 として明記し、両 OS の隔離 VM 受入を正式完成ゲートへ追加しました。将来の Windows Server は .NET の公式対応確認と同一受入の通過を必須とします。

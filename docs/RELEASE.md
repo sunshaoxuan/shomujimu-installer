@@ -20,7 +20,7 @@ CI の package builder テストは実顧客情報を含まない合成 payload�
 
 ## 正式受入
 
-Windows Server 2022 Desktop Experience x64 VM で 100、150、200 パーセント DPI、ONPREMISE 九項目を含む初期導入、二か月連続パッチ、強制失敗、完全ロールバック、旧環境移行、再起動継続を検証します。初期導入では suite service、MinIO policy と bucket、四つの Tenant SQL、顧客パラメーター、起動タスク、HTTP、実テスト件数表示、ログの秘密値マスクを確認します。結果、スクリーンショット、イベントログ、ハッシュを release receipt に添付します。
+Windows Server 2022 と Windows Server 2025 の Desktop Experience x64 VM で 100、150、200 パーセント DPI、ONPREMISE 九項目を含む初期導入、二か月連続パッチ、強制失敗、完全ロールバック、旧環境移行、再起動継続を検証します。将来の Windows Server を対応対象へ追加する場合は、使用する .NET の公式対応を確認したうえで同じ受入を実施します。初期導入では suite service、MinIO policy と bucket、四つの Tenant SQL、顧客パラメーター、起動タスク、HTTP、実テスト件数表示、ログの秘密値マスクを確認します。結果、スクリーンショット、イベントログ、ハッシュを release receipt に添付します。
 
 ## ロールバック
 
