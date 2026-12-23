@@ -3,6 +3,8 @@
 文書バージョン: 1.3.1
 更新日: 2026-08-26
 
+> 以下は目標仕様です。実装との差分は[移行表](MIGRATION.md)、実行可否は[処理フロー](INSTALLATION_FLOW.md)で確認します。
+
 ## 目的
 
 庶務事務の初期導入、データ連携、業務初期設定、月次パッチ、既存環境移行、バックアップ、検証、ロールバックを一つの日本語 GUI で実行します。
@@ -63,8 +65,8 @@
 5. 証明書を事前配置確認またはパッケージ内ファイル配置のどちらかで処理します。
 6. Tenant データベースの復元可能な基線を作成してから `suite.start.ps1` を実行します。
 7. パッケージ内のオフライン MinIO client で `public` ユーザーの policy と承認済み bucket を設定します。
-8. `i18n_svc_message.sql`、`i18n_web_message.sql`、`url_info.sql`、`ohr_help.sql` を固定順序で一つのトランザクションとして実行し、公開 URL、職員番号長、講義機能、アプリケーションホスト、CPU、メモリをパラメーター化して更新します。
-9. `OhrStandaloneAutoStart` を既定名とする Windows 起動タスクを作成し、最後に HTTP 動作確認を実行します。
+8. `OhrStandaloneAutoStart` を既定名とする Windows 起動タスクを作成します。
+9. `i18n_svc_message.sql`、`i18n_web_message.sql`、`url_info.sql`、`ohr_help.sql` を固定順序で一つのトランザクションとして実行し、公開 URL、職員番号長、講義機能、アプリケーションホスト、CPU、メモリをパラメーター化して更新します。最後に HTTP 動作確認を実行します。
 
 インストール先、証明書モード、MinIO client、ユーザー、policy、bucket、Tenant 公開 URL、職員番号長、機能フラグ、ホスト名、CPU、メモリ、起動タスク名、ヘルスチェック URL と期待ステータスは `initial-install-parameters.json` から Manifest ステップへ投影します。秘密値は既存 `config.ini` にのみ残します。
 

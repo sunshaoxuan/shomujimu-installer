@@ -68,7 +68,11 @@
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
           <Ellipse Width="9" Height="9" Fill="{StaticResource SuccessBrush}" Margin="0,0,8,0" />
-          <TextBlock Text="オフラインで利用できます" FontWeight="SemiBold" />
+          <StackPanel>
+            <TextBlock Text="オフラインで利用できます" FontWeight="SemiBold" />
+            <TextBlock x:Name="InstallerVersionText" FontSize="13" Margin="0,4,0,0"
+                       Foreground="{StaticResource MutedBrush}" />
+          </StackPanel>
         </StackPanel>
       </Grid>
     </Border>
@@ -279,7 +283,6 @@
         <TextBlock x:Name="FooterStatusText" Text="パッケージを選択してください" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
           <TextBlock Text="{x:Static identity:ProductIdentity.DisplayName}" Foreground="{StaticResource MutedBrush}" FontSize="12" />
-          <TextBlock Text="  1.0.0" Foreground="{StaticResource MutedBrush}" FontSize="12" />
         </StackPanel>
       </Grid>
     </Border>

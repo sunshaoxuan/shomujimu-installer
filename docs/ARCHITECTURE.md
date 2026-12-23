@@ -1,54 +1,33 @@
-# アーキテクチャ
+# 構成と依存方向
 
-## 構成
+```mermaid
+flowchart TD
+  A[App / MainWindow] --> C[Core]
+  B[ShomuJimuPack] --> C
+  A --> I[Infrastructure]
+  B --> I
+  I --> C
+  T[Core.Tests] --> C
+  U[Infrastructure.Tests] --> I
+  U --> C
+  I --> D[(SQLite / PostgreSQL)]
+  I --> W[ファイル・子プロセス・HTTP]
+```
 
-1. `ShomuJimuInstaller.App`
-   「庶務事務システムインストーラー」の WPF UI、画面状態、管理者実行、受信フォルダー監視を担当します。配布実行ファイル名は `庶務事務システムインストーラー.exe` とします。
-2. `ShomuJimuInstaller.Core`
-   Manifest、バージョン、依存グラフ、実行プラン、ステップ契約を担当します。
-3. `ShomuJimuInstaller.Infrastructure`
-   ZIP、CMS、SQLite、ファイル、プロセス、PowerShell、SQL、Windows 操作、ログを担当します。
-4. `ShomuJimuPack`
-   旧資材取込、Manifest 生成、署名、検証、表示を担当します。
-5. テストプロジェクト
-   単体、統合、UI、故障注入を担当します。
+`ShomuJimuInstaller.slnx` の App、Core、Infrastructure は `src/ShomuJimuInstaller.` を接頭辞とします。作成ツールは `src/ShomuJimuPack`、試験は `tests` に置きます。
 
-## データフロー
+|層|責務とデータの受け渡し|
+|---|---|
+|作成|Program.cs の ShomuJimuPackProgram が旧出荷物を LegacyPackageInspector で検査。InitialInstallationPackageAdapter がパラメーターから安定したステップ ID と依存列を生成。PackageBuilder が内容を列挙し CmsSignatureService で署名|
+|受信|MainWindow が起動・選択時に PackageInboxService を呼ぶ。TrustedRootProvider の CA と PackageArchive による検査後に VerifiedPackage を渡す。常時監視はしない|
+|判断|Core の PackageManifest、ManifestValidator が契約を確認。PackagePlanner はパッチ専用。CustomerInstallationFlow は表示用の状態、ExecutionVerificationPlan は検査対象の計数を担当|
+|実行|MainWindow.ExecuteInitialInstallationAsync が実行 UUID、作業パス、ハンドラーとジャーナルを組み立てる。Core の ExecutionEngine が DAG を整列し IExecutionStepHandler を型で選択|
+|永続化|InstallerStateStore が SQLite の環境、導入済み ID、実行、イベント、移行基線を管理。CompositeExecutionJournal がマスク付き状態記録、JsonLinesExecutionJournal、UiExecutionJournal に通知|
 
-受信フォルダーから候補を取得し、ZIP パス検査、署名検査、Manifest Schema、payload ハッシュ、対象環境、依存グラフ、ロールバック可能性の順に検証します。検証済みプランだけを実行キューへ渡します。
+## 境界
 
-実行エンジンは各ステップの開始前と完了後に SQLite と JSONL イベントログを更新します。失敗時は完了済みステップを逆順に補償し、復元検証を行います。
+WPF は三画面と七段階、ダイアログ、管理者判定、処理の接続を担当します。依存解決・補償判定は Core に置き、IO は Infrastructure に閉じます。表示上の進捗だけで完了を判定せず、実行結果と保存状態を確認します。
 
-## ONPREMISE 初期導入アダプター
+署名は内容の真正性を扱い、機密性を提供しません。展開パス・一覧・ハッシュ検査に加え、作成者が実行先、スクリプト、絶対パスを審査します。InstallerWorkspace は実行時に退避先、状態、ログ、作業領域等の ACL を管理者と SYSTEM に限定します。受信箱と信頼ルートは運用で別途保護します。SecretRedactor の対象外となる外部出力にも注意してください。
 
-`ShomuJimuPack import-initial` は Excel を対象サーバーへ持ち込みません。制包機で旧出荷物と `initial-install-parameters.json` を読み、`LegacyPackageInspector` がアーカイブ構造、`config.ini`、サービス名、四つの Tenant SQL を検査します。`InitialInstallationPackageAdapter` が安定 UUID を持つ依存ステップへ変換し、三つのオフライン PowerShell asset とパラメーター JSON を payload に追加します。最後に全 payload ハッシュを再計算して CMS 署名します。
-
-対象サーバーでは WPF が署名とハッシュを再検証して安全な作業領域へ展開し、`ExecutionEngine` が File、Process、PostgreSQL、Check の強い型を持つ handler だけを実行します。イベントは SQLite、秘密値マスク済み JSONL、顧客向け七段階画面へ同時に送ります。成功確認に失敗した現在ステップも補償対象へ含めます。
-
-PostgreSQL 基線復元はサービス停止後に実行されるよう、Tenant SQL ステップの補償を基線復元へ委譲します。逆順は Tenant 補償予約、起動タスク復元、MinIO 復元、サービス停止、Tenant DB 復元、suite uninstall、展開先復元です。
-
-## 顧客向け画面投影
-
-WPF は内部の Manifest 検証、依存グラフ、実行ステップ、プローブ、ロールバックイベントを顧客向けの七段階へ投影します。内部イベントは削減せず JSONL と UI ログへ追記し、画面では現在の段階、全体進捗、動作確認テスト、最終結論を優先表示します。
-
-通常操作は三画面のウィザードとします。パッケージ選択画面はファイル選択と自動判定、実行画面は七段階と折りたたみログ、結果画面は成功または復元状態を表示します。専門情報は詳細領域から参照でき、実行可否の判断は常に Core と Infrastructure の検証結果を使用します。
-
-## セキュリティ境界
-
-1. パッケージ内パスは正規化し、payload または evidence 外への展開を拒否します。
-2. Manifest のコマンドは定義済みステップ型だけを許可します。
-3. 任意プロセスと PowerShell は署名済み payload 内の相対パスだけを許可します。
-4. ログ値はキー名と実値の両方からマスクします。
-5. 状態、バックアップ、アーカイブは Administrators と SYSTEM の ACL を前提とします。
-
-初期導入では `config.ini` 必須キー確認時に秘密キーの値をメモリ上の `SecretRedactor` へ登録します。登録値は保存しません。以降の suite、MinIO、PostgreSQL の標準出力、標準エラー、例外、SQLite event、JSONL、UI event はキー表記がない単独値もマスクします。
-
-## 全自動ロールバック
-
-変更ステップは `rollback` と `rollbackProbe` を必須とします。既存 DB はバックアップ復元、本実行で作成した DB は所有 UUID の一致確認後に削除します。Oracle DDL は補償 SQL を必須とします。復旧失敗時は追加変更を禁止します。
-
-## 旧環境移行
-
-移行スキャナーはインストールパス、サービス、設定、バージョン、旧アップグレード記録、バックアップ記録を読み取ります。証拠と推定値を分離し、管理者確認後に新しい物理 ID を割り当てます。
-
-確認済み移行基線は専用 UUID で SQLite に保存します。設定はキー名だけを保存し、平文値は状態 DB に保存しません。旧ファイルは読み取り専用で保持します。
+ハンドラー例外・失敗はエンジンが捕捉し[逆順復元](ROLLBACK.md)へ移ります。展開、状態保存、アーカイブ等の外側の例外は画面側で捕捉します。各媒体の書込みと OS の変更は単一トランザクションではありません。詳細は[フロー](INSTALLATION_FLOW.md)と[設計判断](decisions/README.md)を参照してください。

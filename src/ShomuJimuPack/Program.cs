@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using ShomuJimuInstaller.Core.Models;
@@ -183,6 +184,7 @@ internal static class ShomuJimuPackProgram
 
   private static void PrintHelp()
   {
+    Console.WriteLine($"パッケージツール {typeof(ShomuJimuPackProgram).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion}");
     Console.WriteLine("""
             庶務事務パッケージツール
 

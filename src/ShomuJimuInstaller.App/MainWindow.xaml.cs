@@ -40,6 +40,8 @@ public partial class MainWindow : Window
   public MainWindow()
   {
     InitializeComponent();
+    InstallerVersionText.Text = $"インストーラー {BuildInfo.Version}";
+    InstallerVersionText.ToolTip = BuildInfo.Details;
     Loaded += MainWindow_OnLoaded;
   }
 
@@ -525,6 +527,7 @@ public partial class MainWindow : Window
     if (dialog.ShowDialog(this) != true) return;
     var report = string.Join(Environment.NewLine,
         $"{ProductIdentity.DisplayName} 診断レポート",
+        BuildInfo.Details,
         $"作成日時: {DateTimeOffset.Now:O}",
         $"結果: {ResultTitleText.Text}",
         $"環境: {ResultEnvironmentText.Text}",

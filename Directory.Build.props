@@ -1,5 +1,10 @@
 <Project>
   <PropertyGroup>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionSuffix>alpha.1</VersionSuffix>
+    <AssemblyVersion>$(VersionPrefix).0</AssemblyVersion>
+    <FileVersion>$(AssemblyVersion)</FileVersion>
+    <RuntimeFrameworkVersion Condition="'$(MSBuildProjectName)' == 'ShomuJimuInstaller.App' Or '$(MSBuildProjectName)' == 'ShomuJimuPack'">10.0.16</RuntimeFrameworkVersion>
     <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -9,4 +14,7 @@
     <DebugType>embedded</DebugType>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
+  <ItemGroup Condition="'$(GITHUB_RUN_NUMBER)' != ''">
+    <AssemblyMetadata Include="BuildNumber" Value="$(GITHUB_RUN_NUMBER)" />
+  </ItemGroup>
 </Project>

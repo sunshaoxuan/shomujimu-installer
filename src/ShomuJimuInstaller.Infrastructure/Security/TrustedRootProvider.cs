@@ -28,7 +28,7 @@ public static class TrustedRootProvider
       try
       {
         using var stream = assembly.GetManifestResourceStream(resourceName)
-            ?? throw new CryptographicException("resource missing");
+            ?? throw new CryptographicException("リソースがありません");
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
         AddRoot(certificates, X509CertificateLoader.LoadCertificate(memory.ToArray()), resourceName);

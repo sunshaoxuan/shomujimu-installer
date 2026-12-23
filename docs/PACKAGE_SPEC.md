@@ -1,4 +1,4 @@
-# `.sjpkg` パッケージ仕様 1.2
+# `.sjpkg` パッケージ仕様 （Manifest 1.0）
 
 ## コンテナー
 
@@ -8,26 +8,20 @@
 
 ## Manifest の主要フィールド
 
-```json
-{
-  "schemaVersion": "1.0",
-  "packageId": "00000000-0000-0000-0000-000000000000",
-  "packageKind": "Initial",
-  "customerId": "00000000-0000-0000-0000-000000000000",
-  "environmentId": "00000000-0000-0000-0000-000000000000",
-  "productId": "00000000-0000-0000-0000-000000000000",
-  "productVersion": "1.5.0",
-  "displayVersion": "1.5.0+20260626",
-  "releaseSequence": "2026.06.26.0",
-  "minimumInstallerVersion": "1.0.0",
-  "target": { "minimumWindowsBuild": 20348, "architecture": "x64" },
-  "requires": [],
-  "conflicts": [],
-  "components": [],
-  "files": [],
-  "steps": []
-}
+[実行可能な Manifest](examples/manifest.json) と [payload](examples/sample/payload/demo.txt) は `build-sign` 用です。次のコマンドで正常系と復元系を試せます。
+
+```powershell
+dotnet test -c Release --no-build --filter "FullyQualifiedName~DocumentedPackageTests"
 ```
+
+テストは一時 CA をメモリ内で生成して PackageBuilder.BuildAndSignAsync、PackageArchive.VerifyAsync、展開、実行を行います。作成ツールでは `build-sign --source docs/examples/sample --manifest docs/examples/manifest.json --output sample.sjpkg --certificate <検証用PFX> --password-env <変数名>`、続いて `verify --package sample.sjpkg --trust <公開CA.cer>` を使用します。`inspect` は署名を検証しません。`import-initial` 向けには steps を空にして[取込手順](OPERATIONS.md)に従います。
+
+|区分|内容|
+|---|---|
+|必須|schemaVersion は文字列 1.0、packageKind は Initial / Patch / TrustUpdate、packageId・customerId・environmentId・productId は空でない UUID|
+|必須の版と対象|productVersion と minimumInstallerVersion は SemVer、displayVersion は表示文字列、releaseSequence は yyyy.MM.dd.revision、target はオブジェクトで minimumWindowsBuild は既定・下限 20348、architecture は x64|
+|条件付き|Patch は前の releaseSequence を sourceReleaseSequence に指定。TrustUpdate の自動反映は未接続|
+|任意配列|requires、conflicts（UUID）、components（componentId・code・version）、files、steps は既定が空。作成時 files は実ファイルから再計算。未知の JSON プロパティは拒否|
 
 ## ファイル
 
@@ -37,15 +31,17 @@
 
 各 step は UUID、type、name、dependsOn、timeoutSeconds、maxAttempts、arguments、probe、successProbe、rollback、rollbackProbe を持ちます。`probe` は変更前の冪等性確認です。変更を伴う type は四つの検査または補償項目を必須とし、実行エンジンが実際に評価します。
 
-対応 type は `ExtractArchive`、`ReplacePath`、`RunPowerShell`、`RunProcess`、`RunPostgreSql`、`RunOracleSql`、`ManageWindowsService`、`ManageScheduledTask`、`ConfigureFirewall`、`InstallCertificate`、`ConfigureMinio`、`HttpCheck`、`DatabaseObjectCheck`、`BusinessCheckpoint` です。
+stepId、type、name は必須。dependsOn は既定空の先行 ID 列で循環不可、timeoutSeconds は 1～86400（既定 900）、maxAttempts は 1～5（既定 1）。arguments は文字列辞書、各 action は type と任意の arguments を持ちます。変更前後の確認、補償、復元確認の実行条件は[復元契約](ROLLBACK.md)を参照してください。
+
+定義済み type は `ExtractArchive`、`ReplacePath`、`RunPowerShell`、`RunProcess`、`RunPostgreSql`、`RunOracleSql`、`ManageWindowsService`、`ManageScheduledTask`、`ConfigureFirewall`、`InstallCertificate`、`ConfigureMinio`、`HttpCheck`、`DatabaseObjectCheck`、`BusinessCheckpoint`、`ConfigurationCheck` です。HttpCheck、DatabaseObjectCheck、BusinessCheckpoint、ConfigurationCheck は読取専用です。BusinessCheckpoint は画面側の確認ハンドラーが未接続です。
 
 ## 署名
 
-`manifest.p7s` は `manifest.json` の detached CMS 署名です。署名後の Manifest 変更は許可しません。信頼ストア更新は既存信頼鍵で署名された専用パッケージとして配布します。
+`manifest.p7s` は `manifest.json` の detached CMS 署名です。署名後の Manifest 変更は許可しません。署名者は 1 件、有効期間と専用 CA チェーンを検査します。失効検査は NoCheck です。ZIP は既定 10 万件、展開 128 GiB、圧縮比 2000 までです。
 
 ## バージョンチェーン
 
-`requires` は package UUID と releaseSequence 範囲を指定します。候補集合から最高 releaseSequence まで一意なチェーンを作れない場合、実行を拒否します。
+`requires` は packageId、minimumReleaseSequence、maximumReleaseSequence、minimumProductVersion、maximumProductVersion を任意指定します。版範囲は計画開始時の環境、ID は先行分を含む集合に対して判定します。PackagePlanner では conflicts も照合します。計画時に候補集合から最高 releaseSequence まで一意なチェーンを作れない場合、実行を拒否します。
 
 ## 旧資材の取込
 

@@ -16,7 +16,7 @@ public static class InitialInstallationAssets
 
       function Invoke-SuiteScript([string]$Name) {
         $script = Join-Path $InstallRoot "bin\standalone\$Name"
-        if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw "Suite script is missing: $Name" }
+        if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw "Suite スクリプトがありません: $Name" }
         $powerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $start = [Diagnostics.ProcessStartInfo]::new()
         $start.FileName = $powerShell
@@ -31,14 +31,14 @@ public static class InitialInstallationAssets
         }
         $process = [Diagnostics.Process]::new()
         $process.StartInfo = $start
-        if (-not $process.Start()) { throw "Could not start suite script: $Name" }
+        if (-not $process.Start()) { throw "Suite スクリプトを起動できません: $Name" }
         $process.StandardInput.WriteLine('y')
         $process.StandardInput.WriteLine('')
         $process.StandardInput.Close()
         $stdout = $process.StandardOutput.ReadToEnd()
         $stderr = $process.StandardError.ReadToEnd()
         $process.WaitForExit()
-        if ($process.ExitCode -ne 0) { throw "Suite script failed: $Name exit=$($process.ExitCode) $stderr" }
+        if ($process.ExitCode -ne 0) { throw "Suite スクリプトが失敗しました: $Name exit=$($process.ExitCode) $stderr" }
         Write-Output $stdout
       }
 
@@ -51,25 +51,25 @@ public static class InitialInstallationAssets
 
       function Read-DynamicPortRange {
         $numbers = (& netsh int ipv4 show dynamicport tcp | Select-String -Pattern '\d+' -AllMatches).Matches.Value
-        if ($numbers.Count -lt 2) { throw 'Could not read the dynamic TCP port range.' }
+        if ($numbers.Count -lt 2) { throw '動的 TCP ポート範囲を取得できません。' }
         return @{ start=[int]$numbers[0]; count=[int]$numbers[1] }
       }
 
       function Assert-RestoredMachineState {
-        if (-not (Test-Path -LiteralPath $statePath)) { throw 'Suite rollback state is missing.' }
+        if (-not (Test-Path -LiteralPath $statePath)) { throw 'Suite の復元情報がありません。' }
         $state = Get-Content -Raw -LiteralPath $statePath | ConvertFrom-Json
         foreach ($entry in @(@('MaxUserPort',$state.maxUserPort), @('TcpTimedWaitDelay',$state.tcpTimedWaitDelay))) {
           $actual = Read-RegistryValue $entry[0]
-          if ([bool]$actual.exists -ne [bool]$entry[1].exists) { throw "Registry rollback verification failed: $($entry[0])" }
-          if ($actual.exists -and [int]$actual.value -ne [int]$entry[1].value) { throw "Registry rollback value differs: $($entry[0])" }
+          if ([bool]$actual.exists -ne [bool]$entry[1].exists) { throw "レジストリの復元確認に失敗しました: $($entry[0])" }
+          if ($actual.exists -and [int]$actual.value -ne [int]$entry[1].value) { throw "レジストリの復元値が異なります: $($entry[0])" }
         }
         $ports = Read-DynamicPortRange
         if ($ports.start -ne [int]$state.dynamicPortStart -or $ports.count -ne [int]$state.dynamicPortCount) {
-          throw 'Dynamic TCP port range rollback verification failed.'
+          throw '動的 TCP ポート範囲の復元確認に失敗しました。'
         }
         foreach ($serviceName in @($ServiceNamesJson | ConvertFrom-Json)) {
           & sc.exe query $serviceName *> $null
-          if ($LASTEXITCODE -eq 0) { throw "Suite service remains after rollback: $serviceName" }
+          if ($LASTEXITCODE -eq 0) { throw "復元後もサービスが残っています: $serviceName" }
         }
       }
 
@@ -118,26 +118,26 @@ public static class InitialInstallationAssets
       $ErrorActionPreference = 'Stop'
       Set-StrictMode -Version Latest
       $executor = Join-Path $InstallRoot 'bin\standalone\schedule\win-executor-at-start.bat'
-      if (-not (Test-Path -LiteralPath $executor -PathType Leaf)) { throw 'Startup executor is missing.' }
+      if (-not (Test-Path -LiteralPath $executor -PathType Leaf)) { throw '起動用プログラムがありません。' }
 
       function Test-Task { & schtasks.exe /query /tn $TaskName 2>$null | Out-Null; return $LASTEXITCODE -eq 0 }
       function Read-TaskXml {
         $content = & schtasks.exe /query /tn $TaskName /xml 2>$null
-        if ($LASTEXITCODE -ne 0) { throw "Could not read scheduled task XML: $TaskName" }
+        if ($LASTEXITCODE -ne 0) { throw "タスク XML を読み取れません: $TaskName" }
         return ([xml]($content -join [Environment]::NewLine)).OuterXml
       }
       if ($Action -eq 'verify') {
-        if (-not (Test-Task)) { throw "Scheduled task is missing: $TaskName" }
+        if (-not (Test-Task)) { throw "タスクがありません: $TaskName" }
         exit 0
       }
 
       if ($Action -eq 'verifyRollback') {
-        if (-not (Test-Path -LiteralPath $StatePath)) { throw 'Scheduled task rollback state is missing.' }
+        if (-not (Test-Path -LiteralPath $StatePath)) { throw 'タスクの復元情報がありません。' }
         $state = Get-Content -Raw -LiteralPath $StatePath | ConvertFrom-Json
-        if ([bool](Test-Task) -ne [bool]$state.existed) { throw 'Scheduled task rollback verification failed.' }
+        if ([bool](Test-Task) -ne [bool]$state.existed) { throw 'タスクの復元確認に失敗しました。' }
         if ($state.existed) {
           $expected = ([xml](Get-Content -Raw -LiteralPath $state.xmlPath)).OuterXml
-          if ((Read-TaskXml) -cne $expected) { throw 'Scheduled task XML differs from the saved baseline.' }
+          if ((Read-TaskXml) -cne $expected) { throw 'タスク XML が保存内容と異なります。' }
         }
         exit 0
       }
@@ -151,17 +151,17 @@ public static class InitialInstallationAssets
           @{ existed=$existing; xmlPath=$xmlPath } | ConvertTo-Json | Set-Content -LiteralPath $StatePath -Encoding UTF8
         }
         & schtasks.exe /create /tn $TaskName /tr $executor /sc onstart /rl highest /ru system /f /np
-        if ($LASTEXITCODE -ne 0) { throw "Could not create scheduled task: $TaskName" }
+        if ($LASTEXITCODE -ne 0) { throw "タスクを作成できません: $TaskName" }
         exit 0
       }
 
-      if (-not (Test-Path -LiteralPath $StatePath)) { throw 'Scheduled task rollback state is missing.' }
+      if (-not (Test-Path -LiteralPath $StatePath)) { throw 'タスクの復元情報がありません。' }
       $state = Get-Content -Raw -LiteralPath $StatePath | ConvertFrom-Json
       if ($state.existed) {
         & schtasks.exe /create /tn $TaskName /xml $state.xmlPath /f
       } else {
         & schtasks.exe /delete /tn $TaskName /f 2>$null
-        if ($LASTEXITCODE -notin 0,1) { throw "Could not remove scheduled task: $TaskName" }
+        if ($LASTEXITCODE -notin 0,1) { throw "タスクを削除できません: $TaskName" }
       }
       """;
 
@@ -177,14 +177,14 @@ public static class InitialInstallationAssets
       )
       $ErrorActionPreference = 'Stop'
       Set-StrictMode -Version Latest
-      if (-not (Test-Path -LiteralPath $ClientPath -PathType Leaf)) { throw 'MinIO client is missing.' }
+      if (-not (Test-Path -LiteralPath $ClientPath -PathType Leaf)) { throw 'MinIO クライアントがありません。' }
       $configPath = Join-Path $InstallRoot 'bin\kernel\config.ini'
       $config = @{}
       foreach ($line in Get-Content -LiteralPath $configPath) {
         if ($line -match '^\s*([^;#\[][A-Za-z0-9_]*)\s*=\s*(.*)$') { $config[$matches[1]] = $matches[2] }
       }
       foreach ($key in @('MINIO_HOST','MINIO_PORT','MINIO_ROOT_USER','MINIO_ROOT_PASSWORD')) {
-        if (-not $config.ContainsKey($key)) { throw "MinIO configuration key is missing: $key" }
+        if (-not $config.ContainsKey($key)) { throw "MinIO 設定キーがありません: $key" }
       }
       $endpoint = "http://$($config.MINIO_HOST):$($config.MINIO_PORT)"
       $encodedUser = [Uri]::EscapeDataString($config.MINIO_ROOT_USER)
@@ -195,7 +195,7 @@ public static class InitialInstallationAssets
 
       function Invoke-Mc([string[]]$Arguments, [switch]$AllowFailure) {
         $output = & $ClientPath @Arguments 2>&1
-        if ($LASTEXITCODE -ne 0 -and -not $AllowFailure) { throw "MinIO client failed with exit code $LASTEXITCODE" }
+        if ($LASTEXITCODE -ne 0 -and -not $AllowFailure) { throw "MinIO クライアントが失敗しました。終了コード $LASTEXITCODE" }
         return @{ exitCode=$LASTEXITCODE; output=($output -join "`n") }
       }
       function Existing-Policies {
@@ -207,20 +207,20 @@ public static class InitialInstallationAssets
 
       if ($Action -eq 'verify') {
         $current = Existing-Policies
-        foreach ($policy in $policies) { if ($policy -notin $current) { throw "MinIO policy is missing: $policy" } }
+        foreach ($policy in $policies) { if ($policy -notin $current) { throw "MinIO ポリシーがありません: $policy" } }
         foreach ($bucket in $buckets) { Invoke-Mc @('stat',"shomuinstall/$bucket") | Out-Null }
         exit 0
       }
 
       if ($Action -eq 'verifyRollback') {
-        if (-not (Test-Path -LiteralPath $StatePath)) { throw 'MinIO rollback state is missing.' }
+        if (-not (Test-Path -LiteralPath $StatePath)) { throw 'MinIO の復元情報がありません。' }
         $state = Get-Content -Raw -LiteralPath $StatePath | ConvertFrom-Json
         $current = Existing-Policies
-        foreach ($policy in @($state.policies)) { if ($policy -notin $current) { throw "MinIO original policy is missing: $policy" } }
-        foreach ($policy in $policies) { if ($policy -notin @($state.policies) -and $policy -in $current) { throw "MinIO added policy remains: $policy" } }
+        foreach ($policy in @($state.policies)) { if ($policy -notin $current) { throw "MinIO の元のポリシーがありません: $policy" } }
+        foreach ($policy in $policies) { if ($policy -notin @($state.policies) -and $policy -in $current) { throw "追加した MinIO ポリシーが残っています: $policy" } }
         foreach ($bucket in $buckets) {
           if ($bucket -notin @($state.buckets) -and (Invoke-Mc @('stat',"shomuinstall/$bucket") -AllowFailure).exitCode -eq 0) {
-            throw "MinIO added bucket remains: $bucket"
+            throw "追加した MinIO バケットが残っています: $bucket"
           }
         }
         exit 0
@@ -241,7 +241,7 @@ public static class InitialInstallationAssets
         exit 0
       }
 
-      if (-not (Test-Path -LiteralPath $StatePath)) { throw 'MinIO rollback state is missing.' }
+      if (-not (Test-Path -LiteralPath $StatePath)) { throw 'MinIO の復元情報がありません。' }
       $state = Get-Content -Raw -LiteralPath $StatePath | ConvertFrom-Json
       $beforePolicies = @($state.policies)
       foreach ($policy in $policies) {

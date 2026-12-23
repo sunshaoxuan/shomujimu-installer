@@ -12,7 +12,7 @@ public sealed class InitialInstallationAssetTests
     using var workspace = new TestWorkspace();
     var path = workspace.PathOf(name);
     var parserPath = workspace.PathOf("parse-script.ps1");
-    await File.WriteAllTextAsync(path, content);
+    await File.WriteAllTextAsync(path, content, System.Text.Encoding.UTF8);
     await File.WriteAllTextAsync(parserPath, "param([Parameter(Mandatory=$true)][string]$Path)\n$errors=$null\n$tokens=$null\n[System.Management.Automation.Language.Parser]::ParseFile($Path,[ref]$tokens,[ref]$errors)|Out-Null\nif($errors.Count){$errors|ForEach-Object{Write-Error $_};exit 1}\n");
     var powerShell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
         "WindowsPowerShell", "v1.0", "powershell.exe");
@@ -51,8 +51,8 @@ public sealed class InitialInstallationAssetTests
   public void GeneratedAssets_ContainCurrentCompensationAndMinioContracts()
   {
     Assert.Contains("verifyUninstall", InitialInstallationAssets.SuiteActionScript, StringComparison.Ordinal);
-    Assert.Contains("Dynamic TCP port range rollback verification failed", InitialInstallationAssets.SuiteActionScript, StringComparison.Ordinal);
-    Assert.Contains("Scheduled task XML differs", InitialInstallationAssets.ScheduledTaskScript, StringComparison.Ordinal);
+    Assert.Contains("動的 TCP ポート範囲の復元確認に失敗しました", InitialInstallationAssets.SuiteActionScript, StringComparison.Ordinal);
+    Assert.Contains("タスク XML が保存内容と異なります", InitialInstallationAssets.ScheduledTaskScript, StringComparison.Ordinal);
     Assert.Contains("@('--json','admin','user','info','shomuinstall',$User)", InitialInstallationAssets.MinioProvisioningScript, StringComparison.Ordinal);
     Assert.Contains("@('admin','policy','attach','shomuinstall') + $policies + @('--user',$User)", InitialInstallationAssets.MinioProvisioningScript, StringComparison.Ordinal);
     Assert.Contains("@('admin','policy','detach','shomuinstall',$policy,'--user',$User)", InitialInstallationAssets.MinioProvisioningScript, StringComparison.Ordinal);

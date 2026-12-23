@@ -127,8 +127,8 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Transitive",
-        "resolved": "10.0.10",
-        "contentHash": "KG8t5RHczdgB3IWvRndpI0nE1DSo7ikDYSDbITxfgRFyIvnYiKzuPjaZOsPnwFQ1aOGUl9sEulJul9wlHLEUoA=="
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
       },
       "xunit.abstractions": {
         "type": "Transitive",
@@ -179,8 +179,8 @@
           "Microsoft.Data.Sqlite": "[10.0.10, )",
           "Npgsql": "[10.0.3, )",
           "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.12, )",
-          "ShomuJimuInstaller.Core": "[1.0.0, )",
-          "System.Security.Cryptography.Pkcs": "[10.0.10, )"
+          "ShomuJimuInstaller.Core": "[1.0.0-alpha.1, )",
+          "System.Security.Cryptography.Pkcs": "[10.0.16, )"
         }
       }
     }
