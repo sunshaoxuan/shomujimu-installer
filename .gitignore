@@ -41,6 +41,11 @@ initial-install-parameters.json
 upgrade_record.json
 backup_log.json
 /trust/
+/work/
+/config/history/
+/installer/
+*.preview
+*.trx
 config.ini
 config.json
 appsettings.Production.json

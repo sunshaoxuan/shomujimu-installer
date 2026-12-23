@@ -1,10 +1,7 @@
-name: windows-2022-ci
-
+name: PowerShell Dry Run
 on:
   push:
-    branches:
-      - main
-      - rebuild/wpf-installer-v1
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -12,101 +9,30 @@ permissions:
   contents: read
 
 jobs:
-  build-test-publish:
+  dry-run:
     runs-on: windows-2022
-    timeout-minutes: 45
-    env:
-      DOTNET_NOLOGO: true
-      DOTNET_CLI_TELEMETRY_OPTOUT: true
-      NUGET_XMLDOC_MODE: skip
-
+    timeout-minutes: 10
     steps:
-      - name: ソース取得
-        uses: actions/checkout@v7
-
-      - name: 固定 SDK の導入
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-
-      - name: 依存関係の復元
-        run: dotnet restore ShomuJimuInstaller.slnx --locked-mode
-
-      - name: Release ビルド
-        run: dotnet build ShomuJimuInstaller.slnx -c Release --no-restore
-
-      - name: 単体・結合・パッケージ・復元試験
-        run: dotnet test ShomuJimuInstaller.slnx -c Release --no-build --no-restore --logger trx --results-directory artifacts/test-results
-
-      - name: NuGet 脆弱性検査
-        run: dotnet list ShomuJimuInstaller.slnx package --vulnerable --include-transitive
-
-      - name: 作成ツールのコマンド確認
-        run: dotnet run --project src/ShomuJimuPack/ShomuJimuPack.csproj -c Release --no-build -- help
-
-      - name: 自己完結型の単一ファイル生成
+      - uses: actions/checkout@v7
+      - name: 版・文書・構文・合成資材の検査
+        shell: pwsh
+        run: pwsh -NoProfile -File tests/Verify.ps1
+      - name: 検査用スクリプトの梱包とハッシュ確認
+        shell: pwsh
         run: |
-          dotnet publish src/ShomuJimuInstaller.App/ShomuJimuInstaller.App.csproj -c Release --no-restore -o artifacts/publish/installer
+          $version = (Get-Content VERSION -Raw).Trim()
+          $file = "ShomuJimu-PowerShell-$version-dry-run.zip"
+          git archive --format=zip --output=$file HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet publish src/ShomuJimuPack/ShomuJimuPack.csproj -c Release --no-restore -o artifacts/publish/packager
-
-      - name: 配布構成の確認とハッシュ生成
-        shell: pwsh
-        run: |
-          $expected = @(
-            'artifacts/publish/installer/庶務事務システムインストーラー.exe',
-            'artifacts/publish/packager/庶務事務パッケージツール.exe'
-          )
-          foreach ($path in $expected) {
-            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-              throw "実行ファイルがありません: $path"
-            }
-          }
-          if (@(Get-ChildItem artifacts/publish -Recurse -File).Count -ne 2) { throw '配布ファイル数が不正です。' }
-          $unexpected = Get-ChildItem artifacts/publish -Recurse -File | Where-Object Extension -ne '.exe'
-          if ($unexpected) {
-            throw "想定外のファイルがあります: $($unexpected.FullName -join ', ')"
-          }
-          Get-FileHash $expected -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash)  $([IO.Path]::GetRelativePath((Resolve-Path artifacts/publish).Path, $_.Path))" } |
-            Set-Content artifacts/publish/SHA256SUMS.txt -Encoding utf8NoBOM
-
-      - name: インストーラー起動確認
-        shell: pwsh
-        run: |
-          $env:SHOMU_JIMU_INSTALLER_DATA_ROOT = Join-Path $env:RUNNER_TEMP 'shomujimuinstaller-smoke'
-          $process = Start-Process artifacts/publish/installer/庶務事務システムインストーラー.exe -ArgumentList '--ui-smoke' -PassThru
-          if (-not $process.WaitForExit(30000)) {
-            Stop-Process -Id $process.Id -Force
-            throw '庶務事務システムインストーラー.exe の起動試験が30秒以内に終了しませんでした。'
-          }
-          if ($process.ExitCode -ne 0) {
-            throw "庶務事務システムインストーラー.exe の起動試験が失敗しました。終了コード $($process.ExitCode)"
-          }
-
-      - name: 作成ツール起動確認
-        run: artifacts/publish/packager/庶務事務パッケージツール.exe help
-
-      - name: 版情報と文書の照合
-        shell: pwsh
-        run: ./scripts/Verify.ps1 -DataRoot (Join-Path $env:RUNNER_TEMP 'shomujimuinstaller-smoke')
-
-      - name: 試験結果の保存
-        if: always()
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+          "$hash  $file" | Set-Content SHA256SUMS.txt -Encoding utf8NoBOM
+          Expand-Archive -LiteralPath $file -DestinationPath .work/verify
+          pwsh -NoProfile -File .work/verify/Install-OHR.ps1 -Version
+      - name: 未公開の検証用成果物を保存
         uses: actions/upload-artifact@v7
         with:
-          name: test-results
-          path: artifacts/test-results
-          if-no-files-found: error
-
-      - name: 未署名の検証用ファイル保存
-        uses: actions/upload-artifact@v7
-        with:
-          name: shomujimuinstaller-unsigned-verification
+          name: powershell-dry-run
           path: |
-            artifacts/publish/installer/庶務事務システムインストーラー.exe
-            artifacts/publish/packager/庶務事務パッケージツール.exe
-            artifacts/publish/SHA256SUMS.txt
+            ShomuJimu-PowerShell-*-dry-run.zip
+            SHA256SUMS.txt
           if-no-files-found: error

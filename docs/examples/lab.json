@@ -1,0 +1,28 @@
+{
+  "installRoot": "D:\\Lab\\OneHrStandalone",
+  "publicUrl": "https://app.example.invalid:9443",
+  "healthUrl": "https://app.example.invalid:9443/login",
+  "employeeNumberLength": 8,
+  "enableLecture": true,
+  "cpuCores": 4,
+  "ramMegabytes": 8192,
+  "buckets": [],
+  "startupTask": true,
+  "ini": {
+    "MINIO_HOST": "localhost",
+    "MINIO_PORT": 9000,
+    "MINIO_CONSOLE_PORT": 9001,
+    "MINIO_STORAGE": "D:\\Lab\\Minio",
+    "REDIS_HOST": "localhost",
+    "REDIS_PORT": 6379,
+    "POSTGRESQL_HOST": "db.example.invalid",
+    "POSTGRESQL_PORT": 5432,
+    "POSTGRESQL_USER": "lab_owner",
+    "POSTGRESQL_DATABASE_TENANT": "tenant_lab",
+    "POSTGRESQL_DATABASE_OHR": "ohr_lab",
+    "OHR_DATA_DIR": "D:\\Lab\\Data",
+    "OHR_HOST_ADDRESS": "lab-app",
+    "OHR_SERVICE_PORT": 8080,
+    "PRO_FILE": "prod"
+  }
+}

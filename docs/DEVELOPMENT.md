@@ -1,19 +1,27 @@
-# 開発環境
+# 開発・試験・発行
 
-1. Windows x64、Git、PowerShell 7、[固定 .NET SDK](../global.json) 10.0.302、Windows PowerShell 5.1 を準備します。IDE は任意です。.NET 10 と WPF 対応の Visual Studio で slnx を開けます。初回は NuGet 取得が必要です。
-2. [リポジトリ](https://github.com/sunshaoxuan/shomujimu-installer) の main を Git で取得し、ルートで `dotnet --version` と [README の復元・ビルド・試験](../README.md)を順に実行します。SDK はロールフォワード無効です。主要依存は Microsoft.Data.Sqlite、Npgsql、SQLitePCLRaw、System.Security.Cryptography.Pkcs、試験は xUnit と Microsoft.NET.Test.Sdk です。実際の版は各 csproj と packages.lock.json を確認します。
-3. 空の artifacts を使い、次を管理者の PowerShell 7 で実行します。
+Windows x64 の Git と PowerShell 7.2 以上で main を取得し、リポジトリのルートで次を実行します。追加モジュールやコンパイルは不要です。
 
 ```powershell
-dotnet run --project src/ShomuJimuPack -c Release --no-build -- help
-dotnet publish src/ShomuJimuInstaller.App -c Release --no-restore -o artifacts/publish/installer
-dotnet publish src/ShomuJimuPack -c Release --no-restore -o artifacts/publish/packager
-$env:SHOMU_JIMU_INSTALLER_DATA_ROOT = Join-Path $PWD "artifacts/smoke"
-$exe = "artifacts/publish/installer/庶務事務システムインストーラー.exe"
-Start-Process $exe -ArgumentList '--ui-smoke' -Wait
-./scripts/Verify.ps1 -DataRoot $env:SHOMU_JIMU_INSTALLER_DATA_ROOT
+pwsh -NoProfile -File ./Install-OHR.ps1 -Version
+pwsh -NoProfile -File ./tests/Verify.ps1
 ```
 
-通常操作は専用の空のデータ領域で同じ EXE を引数なしで起動します。デバッグは App を開始プロジェクトにし MainWindow_OnLoaded、RunCustomerFlowAsync、ExecutionEngine.ExecuteAsync にブレークポイントを置きます。Debug のみ `--ui-review=progress` 等の表示用データに対応します。実行判定には Release の署名サンプルを使用してください。
+Verify.ps1 は版、相対リンク、構文を確認して Test-DryRun.ps1 を呼びます。テストは専用の .work 配下で ZIP、架空の設定と SQL を作成し、終了時にテスト所有のフォルダーを片付けます。既存環境の情報は読取だけです。デバッグ時は Invoke-Request、Invoke-PhaseA、Invoke-PhaseB を追跡します。
 
-既存のデータ領域は再利用しません。テスト証明書は隔離したアプリのみに配置し、試験終了時に破棄します。変更は[拡張手順](EXTENSION_GUIDE.md)、公開判断は[発行手順](RELEASE.md)を参照します。
+|変更対象|更新箇所と確認|
+|---|---|
+|入力とメニュー|Install-OHR.ps1、Menu-Handler、strings.ja.psd1、Test-Profile。対話・非対話の一致、型、予約名、秘密値の混入を試験|
+|新しい資材と形式|Test-Distribution、Test-ZipEntries、Test-Component。旧版の読取、補完 ZIP、重複・逸脱・欠落、指紋への反映を確認|
+|事前確認・サービス|Get-ServerObservations と JAR 名の導出を変更。端末の照合だけとし、未接続・権限不足を区別|
+|SQL・設定|PhaseA の必須列、New-Preview、PhaseB の順序を同期。SQL の全行コメント、値の境界、未設定値、事後条件を試験|
+|工程・障害・再開|New-PlanStep の操作、事後条件、復旧方法を埋める。入力差、既存出力改変、中断、排他を検証。実行器は別途承認後に開発|
+|試験と資料|tests/Test-DryRun.ps1 の合成入力と Assert-Result を追加。要件・設計・設定例・操作・証跡・変更履歴を更新|
+
+## 版と配布
+
+PowerShell 版の正本は VERSION です。互換修正、互換機能追加、非互換変更で PATCH、MINOR、MAJOR を判断します。README と CHANGELOG を同期します。製品版、配布資材の年月、DB スキーマ、旧 WPF の版は別に管理します。
+
+Windows CI は main の push、PR、手動起動で検査し、追跡ファイルの ZIP と SHA-256 を生成、再展開後の版表示を確認します。成果物は検証用です。正式公開の自動処理はありません。
+
+全手順実装、両 DB と実サービス、復元・再実行、署名と機密、隔離環境での受入が揃った後に 1.0.0 を判断します。承認後のみ v1.0.0 形式の日本語注釈付きタグを作り、対象コミット、日付、変更、環境、既知問題、更新と復旧手順、署名情報、配布 ZIP とハッシュを GitHub Release に記載します。
